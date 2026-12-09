@@ -20,9 +20,10 @@ Quality bar: `CONSTRAINTS.md`
   signature, replay rejected, wrong key rejected, context loads) on Boot 4.2.0 / Java 21.
   The Expo app + local EC P-256 module are written; the native build is running on the
   Redmi 15. Verifier is on **8090** (8080 is MiniTool, 8081 is Metro). The first native
-  build failed after 1h2m on a transient `dl.google.com` DNS failure for
-  `bundletool-1.18.3`; the cache is warm and an Aliyun Google mirror is configured for the
-  retry.
+  build failed on a transient `dl.google.com` DNS error; `bundletool-1.18.3` was downloaded
+  from the Tencent mirror into a local Maven repo, the SDK path was fixed via
+  `android/local.properties`, and the online retry now autolinks `device-signing (0.1.0)`.
+  Compilation is next.
 
 ## Phase 0 — Week 0
 
