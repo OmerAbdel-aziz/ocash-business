@@ -11,10 +11,10 @@ and Expo app scaffold, correlation IDs and structured logs, an append-only audit
 Arabic/English RTL scaffolding, CI with a self-hosted SonarQube gate and dependency
 scanning, and the Week 0 device-signing spike.
 
-The plan front-loads the two highest risks: **Android signing on an emulator with no
-hardware-backed keystore** and **SonarQube running reliably in CI**. iOS is deferred
-(ADR-0006): the code stays cross-platform, a macOS CI job compiles the iOS project, and
-iOS visuals are labeled simulator/mockup material rather than a physical demo.
+The plan front-loads the two highest risks: **Android signing on the Redmi 15** (TEE, no
+StrongBox) and **SonarQube running reliably in CI**. iOS is deferred (ADR-0006): the code
+stays cross-platform, a macOS CI job compiles the iOS project, and iOS visuals are labeled
+simulator/mockup material rather than a physical demo.
 
 ## Architecture Decisions
 
@@ -25,13 +25,12 @@ iOS visuals are labeled simulator/mockup material rather than a physical demo.
   Community Build's supported DB matrix is verified in Task 3.
 - **Expo SDK 58 / React Native 0.88 / React 19.3**, development builds, OTA disabled.
   Windows is the only workspace; WSL is optional and mounts the same repo.
-- **Platform scope:** Android emulator (API 34) for V1; iOS is deferred (ADR-0006,
-  ADR-0007). The personal phone carries real payment apps, so USB debugging is not enabled.
-  Keep the JS cross-platform, add an iOS compile check on a macOS CI runner with code signing
-  disabled, and label iOS visuals as simulator/mockup material. No fake live iOS signing flow.
-- **Emulator security caveat:** the emulator keystore is software-backed. The signing flow can
-  be proven, but `KeyInfo.isInsideSecureHardware()` is expected to be false. A clean physical
-  or cloud device validation remains an open item before the bank-facing hardware-backed claim.
+- **Platform scope:** **Redmi 15** (Android 16 / API 36) is the primary target; the API 34
+  emulator is the fallback; iOS is deferred (ADR-0006, ADR-0007). Keep the JS cross-platform,
+  add an iOS compile check on a macOS CI runner with code signing disabled, and label iOS
+  visuals as simulator/mockup material. No fake live iOS signing flow.
+- **Hardware-backed signing:** the Redmi 15 has TEE and no StrongBox. The spike records
+  `isInsideSecureHardware()` and `getSecurityLevel()`; TEE is the expected hardware backing.
 - **Hexagonal, package-by-feature backend.** Domain code has no framework or adapter
   dependencies; application services may use Spring's transaction annotations but no
   adapter, JPA, or web types. ArchUnit enforces the direction.
@@ -50,15 +49,14 @@ iOS visuals are labeled simulator/mockup material rather than a physical demo.
 
 ### Phase 0 — Week 0: prove the risky parts
 
-- [ ] Task 1: Week 0 environment readiness (Android SDK, API 34 emulator, iOS deferral)
-- [ ] Task 2: Signing spike on the Android emulator (biometric P-256 key, sign, server verify)
+- [ ] Task 1: Week 0 environment readiness (Android SDK, Redmi 15, iOS deferral)
+- [ ] Task 2: Signing spike on the Redmi 15 (biometric EC P-256 key, sign, server verify)
 - [ ] Task 3: Local stack (Postgres 18.7 + SonarQube 26.12 + Sonar Postgres 17)
 
 ### Checkpoint 0
 
-- [ ] The API 34 emulator boots and `adb devices` lists it; ADR-0007 records the
-      hardware-backed caveat.
-- [ ] The signing spike verifies on the emulator; `isInsideSecureHardware()` is recorded.
+- [x] The Redmi 15 is authorized; `adb devices` lists `d8853c6e`; ADR-0007 records the setup.
+- [ ] The signing spike verifies on the Redmi 15; `isInsideSecureHardware()` is recorded.
 - [ ] `docker compose up -d` gives a healthy stack; SonarQube reports UP.
 - [ ] Review with the human before backend/mobile implementation.
 
@@ -88,7 +86,7 @@ iOS visuals are labeled simulator/mockup material rather than a physical demo.
 
 ### Checkpoint 2
 
-- [ ] App runs on the Android emulator.
+- [ ] App runs on the Redmi 15 (emulator fallback if needed).
 - [ ] Arabic default; switching to English flips RTL; no hard-coded strings.
 - [ ] Ping screen renders the API result and a localized API error.
 - [ ] Review with the human before CI work.
@@ -112,7 +110,7 @@ iOS visuals are labeled simulator/mockup material rather than a physical demo.
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Hardware-backed key storage unproven on the emulator | High (FR-2 claim) | Record `isInsideSecureHardware()`; label the demo as emulator/software-backed; validate on a clean physical or cloud device before the bank-facing claim |
+| Hardware-backed key storage must be proven on the Redmi 15 | High (FR-2 claim) | Record `isInsideSecureHardware()` and `getSecurityLevel()`; TEE expected, StrongBox absent; if false, label the demo honestly |
 | iOS is deferred; the demo is Android-only | High (PRD asked for both platforms) | ADR-0006 records the deviation; cross-platform JS, a macOS CI compile check, and clearly labeled simulator/mockup visuals |
 | iOS compile check fails on the macOS runner | Medium | Keep the check advisory until the app stabilizes; fix native config; Android demo is unaffected |
 | SonarQube service container slow/flaky in CI | High | One quality job, 5-minute wait loop, retry once; persistent self-hosted fallback in ADR-0003 |
@@ -125,9 +123,8 @@ iOS visuals are labeled simulator/mockup material rather than a physical demo.
 
 ## Open Questions
 
-1. **Hardware-backed validation:** can we use a clean/dedicated Android phone or a cloud
-   physical device for a one-off signing check before the demo? If not, the demo labels the
-   keystore as emulator/software-backed.
+1. **Hardware-backed validation:** confirm the Redmi 15's TEE-backed key in Task 2. If
+   `isInsideSecureHardware()` is false, investigate or label the demo honestly.
 2. **Branch protection:** confirm the public repo's ruleset can require all four checks
    on the current GitHub plan. Task 18 verifies.
 3. **SonarQube anonymous analysis:** confirm the ephemeral Community Build accepts

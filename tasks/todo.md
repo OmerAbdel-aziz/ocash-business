@@ -4,56 +4,79 @@ Source spec: `spec/SPEC-platform.md`
 Plan: `tasks/plan.md`
 Quality bar: `CONSTRAINTS.md`
 
+## Progress log
+
+- **2026-12-09 — Task 1 complete.** Android SDK verified, `adb` on PATH, `ANDROID_HOME`
+  set, physical **Redmi 15** (`d8853c6e`, Android 16 / SDK 36) authorized. Emulator image
+  download abandoned because the physical device is available. ADR-0007 updated.
+- **2026-12-09 — Task 2 in progress.** `react-native-biometrics` rejected (Android is
+  RSA-2048 only). Decided on a thin Expo module with **EC P-256 + BiometricPrompt**.
+  Device confirmed: fingerprint + face, secure lock screen, verified boot green, TEE,
+  no StrongBox. Waiting on biometric enrollment; backend/mobile scaffold is next.
+
 ## Phase 0 — Week 0
 
-### Task 1: Week 0 environment readiness
+### Task 1: Week 0 environment readiness — DONE (2026-12-09)
 
-**Description:** Prepare the Windows dev environment for the Android emulator demo. Verify
-the SDK and `adb`; download and extract the API 34 Google APIs x86_64 image; create and boot
-the `ocash-api34` AVD; record the emulator decision (ADR-0007) and the hardware-backed caveat
-in the runbook. Windows is the only workspace; the personal phone is not used.
+**Description:** Prepare the Windows dev environment. Verify Java 21, Node 24, Docker, the
+Android SDK and `adb`; connect and authorize the physical Redmi 15; record the device and
+scope in the runbook. The API 34 emulator is a fallback, not the primary target.
 
 **Acceptance criteria:**
-- [ ] `JAVA_HOME` resolves to JDK 21; `node -v` is 24.x; Docker runs.
-- [ ] `adb devices` lists `emulator-5554` as `device`.
-- [ ] ADR-0006/ADR-0007 record the iOS deferral, the emulator decision, and the hardware-backed caveat.
-- [ ] No physical phone or iOS build is used in V1.
-- [ ] `docs/runbook.md` records the emulator image, AVD name, boot command, and demo scope.
+- [x] `JAVA_HOME` resolves to JDK 21; `node -v` is 24.x; Docker runs.
+- [x] `adb devices -l` lists `d8853c6e device` (Redmi 15, Android 16 / SDK 36).
+- [x] ADR-0006/ADR-0007 record the iOS deferral, the emulator fallback, and the physical device.
+- [x] The Redmi 15 is the primary V1 target; no iOS build is used.
+- [x] `docs/runbook.md` records the SDK, device serial, and scope.
+- [x] ADR-0007 notes the physical device, TEE, and the absence of StrongBox.
 
 **Verification:**
-- [ ] `java -version`, `node -v`, `docker version`, `adb devices -l`.
-- [ ] `emulator -avd ocash-api34` boots to the home screen.
+- [x] `java -version`, `node -v`, `docker version`, `adb devices -l`.
+- [x] `adb -s d8853c6e shell getprop ro.build.version.sdk` → 36.
+- [x] Device features: fingerprint, face, secure lock screen; `ro.boot.verifiedbootstate=green`.
 
 **Dependencies:** None
-**Files likely touched:** `docs/runbook.md`, `docs/adr/0006-android-only-v1.md`, `docs/adr/0007-android-emulator-v1.md`, `docs/adr/0004-device-signing.md`
+**Files likely touched:** `docs/runbook.md`, `docs/adr/0006-android-only-v1.md`, `docs/adr/0007-android-emulator-v1.md`
 **Estimated scope:** Small
+**Status:** Complete
 
 ---
 
-### Task 2: Device-signing spike
+### Task 2: Device-signing spike — IN PROGRESS
 
-**Description:** In a throwaway branch, generate a biometric-gated P-256 key on the Android
-emulator, sign a challenge, and verify it in a minimal Spring Boot endpoint. Evaluate
-`react-native-biometrics` against a thin Expo module using Android Keystore. Record the
-`isInsideSecureHardware()` result and the hardware-backed limitation. Timebox: 3 days.
+**Description:** In a throwaway branch, generate a biometric-gated EC P-256 key on the
+Redmi 15, sign a challenge, and verify it in a minimal Spring Boot endpoint. Use a thin
+Expo module (Android Keystore + BiometricPrompt); `react-native-biometrics` was rejected
+because its Android implementation is RSA-2048 only. Record `isInsideSecureHardware()` and
+`getSecurityLevel()`. Timebox: 3 days.
+
+**Progress:**
+- [x] Evaluated `react-native-biometrics`: RSA-2048 only, no EC, no `isInsideSecureHardware` → rejected.
+- [x] Confirmed the Redmi 15 has fingerprint + face, secure lock screen, verified boot green, TEE, no StrongBox.
+- [ ] Enroll a screen lock + fingerprint/face on the Redmi 15 (user action).
+- [ ] Create the throwaway branch and minimal Spring Boot verifier.
+- [ ] Create the Expo dev build + local `device-signing` module with EC P-256 + BiometricPrompt.
+- [ ] Run the sign/verify flow on the Redmi 15.
+- [ ] Record the result in ADR-0004.
 
 **Acceptance criteria:**
-- [ ] The key is generated only after biometric authentication on the emulator.
-- [ ] `KeyInfo.isInsideSecureHardware()` is recorded; expected `false` on the emulator.
+- [ ] The key is generated only after biometric authentication on the Redmi 15.
+- [ ] `KeyInfo.isInsideSecureHardware()` and `getSecurityLevel()` are recorded.
 - [ ] The server verifies the signature with the registered public key.
 - [ ] A tampered challenge or signature is rejected.
 - [ ] Re-enrollment and key-rotation behavior is noted for the identity module.
-- [ ] ADR-0004 records the chosen library/native module, failure modes, and hardware caveat.
+- [ ] ADR-0004 records the chosen module, failure modes, and hardware result.
 - [ ] Spike code is not merged into `main`; only the ADR and any reusable module scaffold.
 
 **Verification:**
 - [ ] Automated server-side verification test.
-- [ ] Manual sign/verify demo on the emulator.
+- [ ] Manual sign/verify demo on the Redmi 15.
 - [ ] ADR review with the human.
 
 **Dependencies:** Task 1
 **Files likely touched:** `spike/device-signing/**` (throwaway), `docs/adr/0004-device-signing.md`, optional `mobile/modules/device-signing/**`
 **Estimated scope:** Medium (spike, timeboxed)
+**Status:** In progress — code not started
 
 ---
 
@@ -83,9 +106,9 @@ and runbook notes for `vm.max_map_count` and reset.
 
 ## Checkpoint 0
 
-- [ ] API 34 emulator boots and is visible to `adb`; ADR-0007 records the hardware-backed caveat.
-- [ ] Signing spike verifies on the emulator; `isInsideSecureHardware()` is recorded.
-- [ ] Local stack healthy; SonarQube UP.
+- [x] Redmi 15 (Android 16 / SDK 36) authorized; `adb devices` lists `d8853c6e`.
+- [ ] Signing spike verifies on the Redmi 15; `isInsideSecureHardware()` is recorded.
+- [ ] Local stack healthy; SonarQube UP (Task 3).
 - [ ] Review with the human before backend implementation.
 
 ## Phase 1 — Backend vertical slice
@@ -247,7 +270,7 @@ app name/slug/bundle IDs, disable OTA, and add a smoke screen with a ping placeh
 language toggle.
 
 **Acceptance criteria:**
-- [ ] `npm run android` produces a development build on the Android emulator.
+- [ ] `npm run android` produces a development build on the Redmi 15.
 - [ ] TypeScript is strict; no `any`.
 - [ ] OTA is disabled in the app config.
 - [ ] The smoke screen renders.
@@ -255,7 +278,7 @@ language toggle.
 - [ ] `npx expo-doctor` passes.
 
 **Verification:**
-- [ ] `npm run android`; manual check on the device.
+- [ ] `npm run android`; manual check on the Redmi 15.
 - [ ] `npx expo-doctor`.
 - [ ] `npm run typecheck` (script added here or in Task 13).
 
@@ -281,7 +304,7 @@ ESLint rule.
 
 **Verification:**
 - [ ] `npm test`.
-- [ ] Manual switch on the Android emulator.
+- [ ] Manual switch on the Redmi 15.
 - [ ] Deliberate literal lint failure.
 
 **Dependencies:** Task 10
@@ -339,7 +362,8 @@ cruiser boundaries, `react-native-accessibility-engine`, and the `check:fast`/`c
 ### Task 14: Maestro smoke flow
 
 **Description:** Add a Maestro flow: launch, switch language, tap ping, assert the response
-status. Run it on the Android emulator. iOS is not run in V1 (ADR-0006).
+status. Run it on the Redmi 15 (emulator fallback if the device is unavailable). iOS is not
+run in V1 (ADR-0006).
 
 **Acceptance criteria:**
 - [ ] `npx maestro test e2e/smoke.yaml` passes on Android.
@@ -359,7 +383,7 @@ status. Run it on the Android emulator. iOS is not run in V1 (ADR-0006).
 
 ## Checkpoint 2
 
-- [ ] App runs on the Android emulator.
+- [ ] App runs on the Redmi 15 (emulator fallback if needed).
 - [ ] Arabic default; English flips RTL; no hard-coded strings.
 - [ ] Ping success and localized error render correctly.
 - [ ] Review with the human before CI work.
@@ -466,17 +490,17 @@ quality, and security checks; block force pushes and direct pushes.
 
 **Description:** Write ADR-0001 (stack versions), ADR-0002 (Maven 3.10.2), ADR-0003
 (SonarQube self-hosted), ADR-0004 (signing spike), ADR-0005 (development builds over Expo Go),
-ADR-0006 (Android-only V1), ADR-0007 (Android emulator), threat model v0, runbook v0, a README
-quickstart, and a demo scope note that says Android emulator, records the hardware-backed
-caveat, and labels any iOS visuals as simulator/mockup.
+ADR-0006 (Android-only V1), ADR-0007 (Redmi 15 primary, emulator fallback), threat model v0,
+runbook v0, a README quickstart, and a demo scope note that records the hardware-backed result,
+the emulator fallback, and labels any iOS visuals as simulator/mockup.
 
 **Acceptance criteria:**
 - [ ] Each ADR has context, decision, consequences, and status.
 - [ ] The threat model covers mobile, API, Odoo, ledger, payer simulator, and trust boundaries.
-- [ ] The runbook covers setup, compose, tests, Sonar, reset, and Android emulator boot.
+- [ ] The runbook covers setup, compose, tests, Sonar, reset, and Redmi 15 boot (emulator fallback).
 - [ ] The README quickstart works from a clean clone on Windows.
-- [ ] The README and demo scope say Android emulator, record the hardware-backed caveat, and
-      label iOS visuals as simulator/mockup.
+- [ ] The README and demo scope say Redmi 15 primary / emulator fallback, record the
+      hardware-backed result, and label iOS visuals as simulator/mockup.
 - [ ] `AGENTS.md` points at `CONSTRAINTS.md` and the specs.
 
 **Verification:**

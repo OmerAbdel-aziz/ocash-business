@@ -3,6 +3,11 @@
 Status: Accepted — 2026-12-09
 Related: ADR-0006 (Android-only V1)
 
+> Update 2026-12-09: a physical **Redmi 15** (Android 16 / API 36, serial `d8853c6e`) is
+> connected and authorized for USB debugging. Use it for the signing spike and, if the
+> TEE-backed key is confirmed, the demo. The emulator remains a fallback. The
+> hardware-backed caveat is now testable on the device.
+
 ## Context
 
 - The personal Android phone carries real payment apps. Enabling USB debugging and

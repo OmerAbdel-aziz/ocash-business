@@ -39,15 +39,15 @@ defines "good enough to ship". If this file and a script disagree, this file win
 | Security: deps (mobile) | No high/critical | `npm audit --audit-level=high` | CI | planned |
 | Architecture: backend | Domain has no framework/adapter dependencies; application has no adapter, JPA, or web dependencies | ArchUnit plain test | CI | planned |
 | Architecture: mobile | Feature folders do not import each other's internals; `src/lib` does not import features | `depcruise mobile/src` | task end + CI | planned |
-| Accessibility | Zero critical/serious RN accessibility violations; TalkBack passes on the Android emulator demo flow; VoiceOver is deferred with iOS (ADR-0006) | `react-native-accessibility-engine` Jest matcher + manual checklist | task end + device review | planned |
+| Accessibility | Zero critical/serious RN accessibility violations; TalkBack passes on the Redmi 15 demo flow; VoiceOver is deferred with iOS (ADR-0006) | `react-native-accessibility-engine` Jest matcher + manual checklist | task end + device review | planned |
 
 ## Measured, not yet enforced
 
 | Metric | Today | Direction |
 |---|---|---|
 | Approval path p95 on a mid-range phone | not measured | set in Week 0; report; investigate > 10% regression |
-| Approval path p95 on the emulator | not measured | smoke measurement only; not representative of a mid-range phone |
-| Hardware-backed key (`isInsideSecureHardware`) | expected `false` on the emulator | must be `true` on a clean physical device before the bank-facing claim |
+| Approval path p95 on the emulator (fallback) | not measured | smoke measurement only; not representative of the Redmi 15 |
+| Hardware-backed key (`isInsideSecureHardware`) | not measured on the Redmi 15 | expected `true` (TEE); must be recorded in Task 2 before the bank-facing claim |
 | Backend API p95 | not measured | set in Week 0; report |
 | App startup time | not measured | report; investigate > 10% regression |
 | Project coverage (backend) | 0% (no code) | baseline at first green build; must not fall > 0.5% without an exception |

@@ -9,8 +9,8 @@
 | Docker | running | 29.9.3 |
 | Android SDK | platform-tools, platforms 36/37, build-tools | `C:\Users\user\AppData\Local\Android\Sdk` |
 | `adb` | on PATH | 37.0.0 |
-| Physical Android device | USB debugging enabled | **not used** — personal phone has payment apps (ADR-0007) |
-| Android emulator | API 34, Google APIs, x86_64 | image download/extract in progress |
+| Physical Android device | Redmi 15, Android 16 (SDK 36), USB debugging | **connected and authorized** (`d8853c6e`) |
+| Android emulator | API 34, Google APIs, x86_64 | fallback; image download incomplete (not needed while the Redmi 15 is available) |
 | iOS | deferred (ADR-0006) | no physical build |
 
 `java` on PATH is still 17. The Maven wrapper and Gradle use `JAVA_HOME` (21), so this is

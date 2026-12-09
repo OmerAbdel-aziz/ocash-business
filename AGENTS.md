@@ -45,7 +45,7 @@ DEFINE → PLAN → BUILD → VERIFY → REVIEW → SHIP
 
 - Mobile: Expo SDK 58 / React Native 0.88 / React 19.3, Node 24 LTS, TypeScript strict.
   Development builds only; OTA disabled.
-- Platforms: Android emulator (API 34); iOS deferred (ADR-0006, ADR-0007); hardware-backed validation pending.
+- Platforms: Android Redmi 15 (API 36), emulator fallback; iOS deferred (ADR-0006, ADR-0007).
 - Backend: Spring Boot 4.2.0 on Java 21, Maven wrapper 3.10.2, PostgreSQL 18.7.
 - Ports/adapters: `CoreBankingGateway`, `OdooPayrollGateway`, `QrPayloadCodec`,
   `Forecaster`, `Notifier`.
