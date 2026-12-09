@@ -23,7 +23,8 @@ Quality bar: `CONSTRAINTS.md`
   failed on a Windows long-path ninja error in `react-native-screens`; the project is now
   built through the short junction `C:\ocash-spike-mobile`. `C:` hit 0 bytes free, so the
   Gradle cache moved to `D:\gradle-home` and the mobile project to `D:\ocash-spike-mobile`
-  (5.18 GB free on C:). The offline rebuild is starting from the moved cache.
+  (5.2 GB free on C:). Offline mode was missing AndroidX/Compose artifacts, so the rebuild
+  is online through the Tencent mirror with 2 workers.
 
 ## Phase 0 — Week 0
 
