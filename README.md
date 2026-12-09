@@ -14,6 +14,7 @@ dynamic QR, and a cash-flow view with a deterministic payroll projection.
 
 - **Backend:** Spring Boot 4.2.0, Java 21, Maven 3.10.2 wrapper, PostgreSQL 18.7
 - **Mobile:** Expo SDK 58, React Native 0.88, React 19.3, TypeScript
+- **Platforms:** Android physical demo; iOS deferred (ADR-0006)
 - **Integrations:** Odoo payroll adapter, mock double-entry ledger, QR codec
 - **Languages:** Arabic (primary) and English, RTL
 

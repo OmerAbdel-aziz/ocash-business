@@ -39,7 +39,7 @@ defines "good enough to ship". If this file and a script disagree, this file win
 | Security: deps (mobile) | No high/critical | `npm audit --audit-level=high` | CI | planned |
 | Architecture: backend | Domain has no framework/adapter dependencies; application has no adapter, JPA, or web dependencies | ArchUnit plain test | CI | planned |
 | Architecture: mobile | Feature folders do not import each other's internals; `src/lib` does not import features | `depcruise mobile/src` | task end + CI | planned |
-| Accessibility | Zero critical/serious RN accessibility violations; VoiceOver/TalkBack pass on the demo flow | `react-native-accessibility-engine` Jest matcher + manual checklist | task end + device review | planned |
+| Accessibility | Zero critical/serious RN accessibility violations; TalkBack passes on the Android demo flow; VoiceOver is deferred with iOS (ADR-0006) | `react-native-accessibility-engine` Jest matcher + manual checklist | task end + device review | planned |
 
 ## Measured, not yet enforced
 

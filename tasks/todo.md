@@ -8,39 +8,36 @@ Quality bar: `CONSTRAINTS.md`
 
 ### Task 1: Week 0 environment readiness
 
-**Description:** Prepare the Windows dev environment and decide the iOS install path.
-Install Android Studio/SDK and verify `adb`; connect the physical Android device and
-iPhone; install the EAS CLI; check the free Apple ID + Xcode/EAS options; record the
-decision and fallback. Windows is the only workspace.
+**Description:** Prepare the Windows dev environment for the Android-only demo. Install
+Android Studio/SDK and verify `adb`; connect the physical Android device; record the iOS
+deferral in ADR-0006 and the demo scope in the runbook. Windows is the only workspace.
 
 **Acceptance criteria:**
-- [ ] `./mvnw -version` (or `mvnw.cmd -version`) reports Java 21; `node -v` is 24.x; Docker runs.
+- [ ] `java -version` / `JAVA_HOME` resolves to JDK 21; `node -v` is 24.x; Docker runs.
 - [ ] `adb devices` shows the physical Android device.
-- [ ] EAS CLI is installed and `eas whoami` (or the login state) is recorded.
-- [ ] The iOS path is decided: Mac + free Apple ID + Xcode Personal Team (the only free
-      physical-device route), paid Apple Developer + EAS, or an approved fallback.
-- [ ] `docs/runbook.md` has an environment section with the device and account state.
+- [ ] ADR-0006 records the iOS deferral and the Android-only demo scope.
+- [ ] No iOS build is attempted in V1; the iOS project will get a compile check in Task 15.
+- [ ] `docs/runbook.md` has an environment section with the device state and demo scope.
 
 **Verification:**
-- [ ] `mvnw.cmd -version`, `node -v`, `docker version`, `adb devices`, `npx eas --version`.
-- [ ] Manual check: both devices are visible/available for the spike.
+- [ ] `java -version`, `node -v`, `docker version`, `adb devices`.
+- [ ] Manual check: the Android device is visible.
 
 **Dependencies:** None
-**Files likely touched:** `docs/runbook.md`, `docs/adr/0004-device-signing.md`
+**Files likely touched:** `docs/runbook.md`, `docs/adr/0006-android-only-v1.md`, `docs/adr/0004-device-signing.md`
 **Estimated scope:** Small
 
 ---
 
 ### Task 2: Device-signing spike
 
-**Description:** In a throwaway branch, generate a biometric-gated P-256 key on each
-device, sign a challenge, and verify it in a minimal Spring Boot endpoint. Evaluate
-`react-native-biometrics` against a thin Expo module using Android Keystore and iOS
-Secure Enclave. Record the result. Timebox: 3 days.
+**Description:** In a throwaway branch, generate a biometric-gated P-256 key on the physical
+Android device, sign a challenge, and verify it in a minimal Spring Boot endpoint. Evaluate
+`react-native-biometrics` against a thin Expo module using Android Keystore. iOS is deferred
+(ADR-0006). Record the result. Timebox: 3 days.
 
 **Acceptance criteria:**
-- [ ] The key is generated only after biometric authentication on Android; iOS uses the
-      decided path.
+- [ ] The key is generated only after biometric authentication on Android.
 - [ ] The server verifies the signature with the registered public key.
 - [ ] A tampered challenge or signature is rejected.
 - [ ] Re-enrollment and key-rotation behavior is noted for the identity module.
@@ -49,7 +46,7 @@ Secure Enclave. Record the result. Timebox: 3 days.
 
 **Verification:**
 - [ ] Automated server-side verification test.
-- [ ] Manual sign/verify demo on each available device.
+- [ ] Manual sign/verify demo on the Android device.
 - [ ] ADR review with the human.
 
 **Dependencies:** Task 1
@@ -84,8 +81,8 @@ and runbook notes for `vm.max_map_count` and reset.
 
 ## Checkpoint 0
 
-- [ ] Physical Android device connected; iOS path proven or fallback approved.
-- [ ] Signing spike verifies on Android and iOS (or the approved fallback).
+- [ ] Physical Android device connected; ADR-0006 records the iOS deferral.
+- [ ] Signing spike verifies on Android.
 - [ ] Local stack healthy; SonarQube UP.
 - [ ] Review with the human before backend implementation.
 
@@ -252,6 +249,7 @@ language toggle.
 - [ ] TypeScript is strict; no `any`.
 - [ ] OTA is disabled in the app config.
 - [ ] The smoke screen renders.
+- [ ] `npx expo prebuild --platform ios` generates the iOS project for the Task 15 compile check.
 - [ ] `npx expo-doctor` passes.
 
 **Verification:**
@@ -274,14 +272,14 @@ ESLint rule.
 
 **Acceptance criteria:**
 - [ ] Arabic is the default; switching to English updates the UI.
-- [ ] RTL flips on both platforms (reload allowed and explained).
+- [ ] RTL flips on Android (reload allowed and explained).
 - [ ] `ar` and `en` have identical key sets; a test proves parity.
 - [ ] Dates/currency use the shared formatting module with `latn` digits.
 - [ ] A deliberate JSX literal fails the i18n lint rule.
 
 **Verification:**
 - [ ] `npm test`.
-- [ ] Manual switch on Android (and iOS if available).
+- [ ] Manual switch on the Android device.
 - [ ] Deliberate literal lint failure.
 
 **Dependencies:** Task 10
@@ -339,7 +337,7 @@ cruiser boundaries, `react-native-accessibility-engine`, and the `check:fast`/`c
 ### Task 14: Maestro smoke flow
 
 **Description:** Add a Maestro flow: launch, switch language, tap ping, assert the response
-status. Run it on the physical Android device; run it on iOS if available.
+status. Run it on the physical Android device. iOS is not run in V1 (ADR-0006).
 
 **Acceptance criteria:**
 - [ ] `npx maestro test e2e/smoke.yaml` passes on Android.
@@ -359,7 +357,7 @@ status. Run it on the physical Android device; run it on iOS if available.
 
 ## Checkpoint 2
 
-- [ ] App runs on the physical Android device (and iOS if available).
+- [ ] App runs on the physical Android device.
 - [ ] Arabic default; English flips RTL; no hard-coded strings.
 - [ ] Ping success and localized error render correctly.
 - [ ] Review with the human before CI work.
@@ -369,19 +367,24 @@ status. Run it on the physical Android device; run it on iOS if available.
 ### Task 15: CI backend and mobile jobs
 
 **Description:** Add GitHub Actions with backend and mobile jobs: JDK 21 + Maven wrapper,
-Node 24 + npm, caching, test/coverage artifacts, and `expo-doctor`. Keep the workflow
+Node 24 + npm, caching, test/coverage artifacts, and `expo-doctor`. Add a macOS job that
+generates the iOS project and compiles it with code signing disabled. Keep the workflow
 readable and fast.
 
 **Acceptance criteria:**
-- [ ] A PR runs both jobs; both pass on `main`.
+- [ ] A PR runs the backend and mobile jobs; both pass on `main`.
 - [ ] Maven and npm caches are configured.
 - [ ] JaCoCo and lcov artifacts are uploaded.
 - [ ] The backend job runs `./mvnw -B verify`; the mobile job runs lint, typecheck, and tests.
+- [ ] A `macos-latest` job runs `npx expo prebuild --platform ios` and compiles the project
+      for the simulator with `CODE_SIGNING_ALLOWED=NO`; advisory until the app stabilizes,
+      required at Checkpoint 3.
 - [ ] No secrets are required for these jobs.
 
 **Verification:**
 - [ ] Open a draft PR; observe the runs.
 - [ ] Re-run after a failure; confirm artifacts.
+- [ ] Confirm the iOS compile check passes or record the failure and keep it advisory.
 
 **Dependencies:** Tasks 9, 13
 **Files likely touched:** `.github/workflows/ci.yml`, `docs/runbook.md`
@@ -461,13 +464,15 @@ quality, and security checks; block force pushes and direct pushes.
 
 **Description:** Write ADR-0001 (stack versions), ADR-0002 (Maven 3.10.2), ADR-0003
 (SonarQube self-hosted), ADR-0004 (signing spike), ADR-0005 (development builds over Expo Go),
-threat model v0, runbook v0, and a README quickstart.
+ADR-0006 (Android-only V1), threat model v0, runbook v0, a README quickstart, and a demo scope
+note that says Android-only and labels any iOS visuals as simulator/mockup.
 
 **Acceptance criteria:**
 - [ ] Each ADR has context, decision, consequences, and status.
 - [ ] The threat model covers mobile, API, Odoo, ledger, payer simulator, and trust boundaries.
-- [ ] The runbook covers setup, compose, tests, Sonar, reset, and device install.
+- [ ] The runbook covers setup, compose, tests, Sonar, reset, and Android device install.
 - [ ] The README quickstart works from a clean clone on Windows.
+- [ ] The README and demo scope say Android-only; iOS visuals are labeled as simulator/mockup.
 - [ ] `AGENTS.md` points at `CONSTRAINTS.md` and the specs.
 
 **Verification:**
@@ -475,7 +480,7 @@ threat model v0, runbook v0, and a README quickstart.
 - [ ] Doc review with the human.
 
 **Dependencies:** Tasks 1–18
-**Files likely touched:** `docs/adr/**`, `docs/threat-model.md`, `docs/runbook.md`, `README.md`, `AGENTS.md`
+**Files likely touched:** `docs/adr/**`, `docs/threat-model.md`, `docs/runbook.md`, `docs/demo.md`, `README.md`, `AGENTS.md`
 **Estimated scope:** Medium
 
 ---

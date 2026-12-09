@@ -28,6 +28,7 @@ Source: `Business Banking App — PRD v1 (POC).md`
 |---|---|
 | Repository | Public GitHub: https://github.com/OmerAbdel-aziz/ocash-business |
 | Workspace | Windows only; WSL mounts the same repo, not a second copy |
+| Platform scope | Android physical demo; iOS deferred (ADR-0006) |
 | Backend build tool | Maven wrapper **3.10.2** |
 | Spec layout | Per-module specs under `spec/` |
 | SonarQube | **Self-hosted Community Build in Docker** (ephemeral in CI) |

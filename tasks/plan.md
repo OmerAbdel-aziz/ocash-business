@@ -11,9 +11,10 @@ and Expo app scaffold, correlation IDs and structured logs, an append-only audit
 Arabic/English RTL scaffolding, CI with a self-hosted SonarQube gate and dependency
 scanning, and the Week 0 device-signing spike.
 
-The plan front-loads the two highest risks: **device signing on physical devices without
-paid developer accounts** and **SonarQube running reliably in CI**. Everything else is
-sequenced after those are proven or an approved fallback exists.
+The plan front-loads the two highest risks: **Android device signing with no paid developer
+accounts** and **SonarQube running reliably in CI**. iOS is deferred (ADR-0006): the code
+stays cross-platform, a macOS CI job compiles the iOS project, and iOS visuals are labeled
+simulator/mockup material rather than a physical demo.
 
 ## Architecture Decisions
 
@@ -24,6 +25,9 @@ sequenced after those are proven or an approved fallback exists.
   Community Build's supported DB matrix is verified in Task 3.
 - **Expo SDK 58 / React Native 0.88 / React 19.3**, development builds, OTA disabled.
   Windows is the only workspace; WSL is optional and mounts the same repo.
+- **Platform scope:** Android-only physical demo; iOS is deferred (ADR-0006). Keep the JS
+  cross-platform, add an iOS compile check on a macOS CI runner with code signing disabled,
+  and label iOS visuals as simulator/mockup material. No fake live iOS signing flow.
 - **Hexagonal, package-by-feature backend.** Domain code has no framework or adapter
   dependencies; application services may use Spring's transaction annotations but no
   adapter, JPA, or web types. ArchUnit enforces the direction.
@@ -42,15 +46,14 @@ sequenced after those are proven or an approved fallback exists.
 
 ### Phase 0 — Week 0: prove the risky parts
 
-- [ ] Task 1: Week 0 environment readiness (Android SDK, devices, EAS, iOS path)
-- [ ] Task 2: Device-signing spike (biometric P-256 key, sign, server verify)
+- [ ] Task 1: Week 0 environment readiness (Android SDK, device, iOS deferral)
+- [ ] Task 2: Device-signing spike on Android (biometric P-256 key, sign, server verify)
 - [ ] Task 3: Local stack (Postgres 18.7 + SonarQube 26.12 + Sonar Postgres 17)
 
 ### Checkpoint 0
 
-- [ ] A physical Android device is connected; the iOS path is proven or an approved
-      fallback is recorded.
-- [ ] The signing spike verifies on Android and on iOS (or the approved fallback).
+- [ ] A physical Android device is connected; ADR-0006 records the iOS deferral.
+- [ ] The signing spike verifies on Android.
 - [ ] `docker compose up -d` gives a healthy stack; SonarQube reports UP.
 - [ ] Review with the human before backend/mobile implementation.
 
@@ -80,18 +83,18 @@ sequenced after those are proven or an approved fallback exists.
 
 ### Checkpoint 2
 
-- [ ] App runs on the physical Android device (and iOS if available).
+- [ ] App runs on the physical Android device.
 - [ ] Arabic default; switching to English flips RTL; no hard-coded strings.
 - [ ] Ping screen renders the API result and a localized API error.
 - [ ] Review with the human before CI work.
 
 ### Phase 3 — CI, merge gate, documentation
 
-- [ ] Task 15: GitHub Actions CI (backend, mobile, quality, security)
+- [ ] Task 15: GitHub Actions CI (backend, mobile, quality, security, iOS compile check)
 - [ ] Task 16: SonarQube service container + quality gate wait
 - [ ] Task 17: Dependency scanning + Dependabot + secret scanning
 - [ ] Task 18: Branch protection / ruleset on `main`
-- [ ] Task 19: ADRs, threat model v0, runbook v0, README quickstart
+- [ ] Task 19: ADRs, threat model v0, runbook v0, README quickstart, demo scope note
 
 ### Checkpoint 3 — Complete
 
@@ -104,7 +107,8 @@ sequenced after those are proven or an approved fallback exists.
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| No paid developer accounts; iOS physical signing unproven | High | Task 1 decides the path: Mac + free Apple ID + Xcode Personal Team (the only free iPhone route) or a paid account + EAS; Task 2 proves it; fallback documented in ADR-0004 |
+| iOS is deferred; the demo is Android-only | High (PRD asked for both platforms) | ADR-0006 records the deviation; cross-platform JS, a macOS CI compile check, and clearly labeled simulator/mockup visuals |
+| iOS compile check fails on the macOS runner | Medium | Keep the check advisory until the app stabilizes; fix native config; Android demo is unaffected |
 | SonarQube service container slow/flaky in CI | High | One quality job, 5-minute wait loop, retry once; persistent self-hosted fallback in ADR-0003 |
 | Expo dev build cannot expose Keystore/Secure Enclave signing | High | Task 2 spike; fallback is a thin custom Expo module; decision recorded |
 | Spring Boot 4 novelty (Jackson 3, JUnit 6, renamed starters) | Medium | Pinned versions, source-driven implementation, compatibility checks before each task |
@@ -115,11 +119,9 @@ sequenced after those are proven or an approved fallback exists.
 
 ## Open Questions
 
-1. **iOS signing:** Is there access to a Mac + iPhone + free Apple ID for an Xcode Personal
-   Team build? EAS iPhone device builds require a paid Apple Developer account. Without a Mac,
-   choose a paid account or an approved fallback (Expo Go/Simulator for UI only, or
-   Android-only for the signing demo) before payroll.
-2. **Branch protection:** confirm the public repo's ruleset can require all four checks
+1. **Branch protection:** confirm the public repo's ruleset can require all four checks
    on the current GitHub plan. Task 18 verifies.
-3. **SonarQube anonymous analysis:** confirm the ephemeral Community Build accepts
+2. **SonarQube anonymous analysis:** confirm the ephemeral Community Build accepts
    anonymous scans and gate polling; otherwise Task 16 adds a token bootstrap step.
+3. **iOS compile check:** confirm the generated Expo iOS project builds on `macos-latest`
+   with code signing disabled; if not, keep the check advisory and record the reason.

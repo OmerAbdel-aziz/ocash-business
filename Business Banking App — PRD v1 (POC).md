@@ -2,6 +2,9 @@
 
 Author: Omer · Status: Draft v1 · Date: 9 December 2026 · Scope: 4-week solo POC
 
+> Scope note (2026-12-09): V1 demos on a physical Android device only; iOS is deferred.
+> See `docs/adr/0006-android-only-v1.md`. All other requirements stand.
+
 ## 1. Summary
 
 A mobile app for a bank's business customers. The centerpiece is payroll: an authorized approver reviews a payroll run computed in Odoo, approves it from their phone with a device-bound signature, and employees are credited. Two supporting capabilities complete the product: revenue capture (collectors generate dynamic QR payment requests; the owner tracks incoming payments with attribution) and a cash-flow view with a projection of the balance after the next payroll run.
