@@ -2,8 +2,9 @@
 
 Author: Omer · Status: Draft v1 · Date: 9 December 2026 · Scope: 4-week solo POC
 
-> Scope note (2026-12-09): V1 demos on a physical Android device only; iOS is deferred.
-> See `docs/adr/0006-android-only-v1.md`. All other requirements stand.
+> Scope note (2026-12-09): V1 demos on an Android emulator (API 34); iOS is deferred.
+> The personal phone carries real payment apps, so USB debugging is not enabled. Hardware-backed
+> key validation on a clean physical device remains an open item. See ADR-0006 and ADR-0007.
 
 ## 1. Summary
 

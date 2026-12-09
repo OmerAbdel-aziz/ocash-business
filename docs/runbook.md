@@ -9,7 +9,8 @@
 | Docker | running | 29.9.3 |
 | Android SDK | platform-tools, platforms 36/37, build-tools | `C:\Users\user\AppData\Local\Android\Sdk` |
 | `adb` | on PATH | 37.0.0 |
-| Physical Android device | USB debugging enabled | **not connected yet** |
+| Physical Android device | USB debugging enabled | **not used** — personal phone has payment apps (ADR-0007) |
+| Android emulator | API 34, Google APIs, x86_64 | image download/extract in progress |
 | iOS | deferred (ADR-0006) | no physical build |
 
 `java` on PATH is still 17. The Maven wrapper and Gradle use `JAVA_HOME` (21), so this is
@@ -23,22 +24,37 @@ The user environment now sets:
 `cmdline-tools` 20.0 warns about SDK XML version 4. The installed packages work; update
 Android Studio or the command-line tools if package installation fails.
 
-## Android device setup
+## Android emulator setup
 
-1. On the phone: **Settings → About phone → tap Build number 7 times**.
-2. **Developer options → USB debugging** on.
-3. Connect USB; choose **File transfer / MTP** if prompted.
-4. Accept **Allow USB debugging** on the phone.
-5. `adb devices -l` must list the device as `device`, not `unauthorized`.
+The personal phone is not used because it carries real payment apps (ADR-0007). V1 runs on:
 
-If no physical device is available, install an emulator image. API 34 is the safest
-Maestro-compatibility choice; confirm Maestro's current supported API levels first.
+- Image: `system-images;android-34;google_apis;x86_64` (`x86_64-34_r14.zip`)
+- AVD: `ocash-api34` (Pixel 7 profile)
+- Boot: `emulator -avd ocash-api34 -gpu host -no-snapshot -no-boot-anim`
+- Verify: `adb devices -l` → `emulator-5554  device`
 
-```bash
-sdkmanager "system-images;android-34;google_apis;x86_64"
-avdmanager create avd -n ocash-api34 -k "system-images;android-34;google_apis;x86_64" -d pixel_7
-emulator -avd ocash-api34
+`WHPX` is installed and usable on this machine. The SDK is at
+`C:\Users\user\AppData\Local\Android\Sdk`.
+
+`sdkmanager` failed while downloading the image with a TLS reset at 17%. The image can be
+installed directly:
+
+```powershell
+curl.exe -L --retry 10 --retry-delay 5 --retry-all-errors -C - `
+  -o D:\AndroidCache\x86_64-34_r14.zip `
+  https://dl.google.com/android/repository/sys-img/google_apis/x86_64-34_r14.zip
 ```
+
+Extract the zip into `system-images\android-34\google_apis\x86_64`, then create the AVD:
+
+```powershell
+echo no | avdmanager create avd -n ocash-api34 `
+  -k "system-images;android-34;google_apis;x86_64" -d pixel_7 --force
+```
+
+The emulator keystore is **software-backed**. `KeyInfo.isInsideSecureHardware()` is expected
+to be `false`. The signing flow can be proven, but the hardware-backed claim needs a clean
+physical or cloud device (ADR-0007). Do not claim hardware-backed storage in the demo.
 
 ## iOS
 

@@ -8,45 +8,47 @@ Quality bar: `CONSTRAINTS.md`
 
 ### Task 1: Week 0 environment readiness
 
-**Description:** Prepare the Windows dev environment for the Android-only demo. Install
-Android Studio/SDK and verify `adb`; connect the physical Android device; record the iOS
-deferral in ADR-0006 and the demo scope in the runbook. Windows is the only workspace.
+**Description:** Prepare the Windows dev environment for the Android emulator demo. Verify
+the SDK and `adb`; download and extract the API 34 Google APIs x86_64 image; create and boot
+the `ocash-api34` AVD; record the emulator decision (ADR-0007) and the hardware-backed caveat
+in the runbook. Windows is the only workspace; the personal phone is not used.
 
 **Acceptance criteria:**
-- [ ] `java -version` / `JAVA_HOME` resolves to JDK 21; `node -v` is 24.x; Docker runs.
-- [ ] `adb devices` shows the physical Android device.
-- [ ] ADR-0006 records the iOS deferral and the Android-only demo scope.
-- [ ] No iOS build is attempted in V1; the iOS project will get a compile check in Task 15.
-- [ ] `docs/runbook.md` has an environment section with the device state and demo scope.
+- [ ] `JAVA_HOME` resolves to JDK 21; `node -v` is 24.x; Docker runs.
+- [ ] `adb devices` lists `emulator-5554` as `device`.
+- [ ] ADR-0006/ADR-0007 record the iOS deferral, the emulator decision, and the hardware-backed caveat.
+- [ ] No physical phone or iOS build is used in V1.
+- [ ] `docs/runbook.md` records the emulator image, AVD name, boot command, and demo scope.
 
 **Verification:**
-- [ ] `java -version`, `node -v`, `docker version`, `adb devices`.
-- [ ] Manual check: the Android device is visible.
+- [ ] `java -version`, `node -v`, `docker version`, `adb devices -l`.
+- [ ] `emulator -avd ocash-api34` boots to the home screen.
 
 **Dependencies:** None
-**Files likely touched:** `docs/runbook.md`, `docs/adr/0006-android-only-v1.md`, `docs/adr/0004-device-signing.md`
+**Files likely touched:** `docs/runbook.md`, `docs/adr/0006-android-only-v1.md`, `docs/adr/0007-android-emulator-v1.md`, `docs/adr/0004-device-signing.md`
 **Estimated scope:** Small
 
 ---
 
 ### Task 2: Device-signing spike
 
-**Description:** In a throwaway branch, generate a biometric-gated P-256 key on the physical
-Android device, sign a challenge, and verify it in a minimal Spring Boot endpoint. Evaluate
-`react-native-biometrics` against a thin Expo module using Android Keystore. iOS is deferred
-(ADR-0006). Record the result. Timebox: 3 days.
+**Description:** In a throwaway branch, generate a biometric-gated P-256 key on the Android
+emulator, sign a challenge, and verify it in a minimal Spring Boot endpoint. Evaluate
+`react-native-biometrics` against a thin Expo module using Android Keystore. Record the
+`isInsideSecureHardware()` result and the hardware-backed limitation. Timebox: 3 days.
 
 **Acceptance criteria:**
-- [ ] The key is generated only after biometric authentication on Android.
+- [ ] The key is generated only after biometric authentication on the emulator.
+- [ ] `KeyInfo.isInsideSecureHardware()` is recorded; expected `false` on the emulator.
 - [ ] The server verifies the signature with the registered public key.
 - [ ] A tampered challenge or signature is rejected.
 - [ ] Re-enrollment and key-rotation behavior is noted for the identity module.
-- [ ] ADR-0004 records the chosen library/native module, failure modes, and fallback.
+- [ ] ADR-0004 records the chosen library/native module, failure modes, and hardware caveat.
 - [ ] Spike code is not merged into `main`; only the ADR and any reusable module scaffold.
 
 **Verification:**
 - [ ] Automated server-side verification test.
-- [ ] Manual sign/verify demo on the Android device.
+- [ ] Manual sign/verify demo on the emulator.
 - [ ] ADR review with the human.
 
 **Dependencies:** Task 1
@@ -81,8 +83,8 @@ and runbook notes for `vm.max_map_count` and reset.
 
 ## Checkpoint 0
 
-- [ ] Physical Android device connected; ADR-0006 records the iOS deferral.
-- [ ] Signing spike verifies on Android.
+- [ ] API 34 emulator boots and is visible to `adb`; ADR-0007 records the hardware-backed caveat.
+- [ ] Signing spike verifies on the emulator; `isInsideSecureHardware()` is recorded.
 - [ ] Local stack healthy; SonarQube UP.
 - [ ] Review with the human before backend implementation.
 
@@ -245,7 +247,7 @@ app name/slug/bundle IDs, disable OTA, and add a smoke screen with a ping placeh
 language toggle.
 
 **Acceptance criteria:**
-- [ ] `npm run android` produces a development build on the physical Android device.
+- [ ] `npm run android` produces a development build on the Android emulator.
 - [ ] TypeScript is strict; no `any`.
 - [ ] OTA is disabled in the app config.
 - [ ] The smoke screen renders.
@@ -279,7 +281,7 @@ ESLint rule.
 
 **Verification:**
 - [ ] `npm test`.
-- [ ] Manual switch on the Android device.
+- [ ] Manual switch on the Android emulator.
 - [ ] Deliberate literal lint failure.
 
 **Dependencies:** Task 10
@@ -337,7 +339,7 @@ cruiser boundaries, `react-native-accessibility-engine`, and the `check:fast`/`c
 ### Task 14: Maestro smoke flow
 
 **Description:** Add a Maestro flow: launch, switch language, tap ping, assert the response
-status. Run it on the physical Android device. iOS is not run in V1 (ADR-0006).
+status. Run it on the Android emulator. iOS is not run in V1 (ADR-0006).
 
 **Acceptance criteria:**
 - [ ] `npx maestro test e2e/smoke.yaml` passes on Android.
@@ -357,7 +359,7 @@ status. Run it on the physical Android device. iOS is not run in V1 (ADR-0006).
 
 ## Checkpoint 2
 
-- [ ] App runs on the physical Android device.
+- [ ] App runs on the Android emulator.
 - [ ] Arabic default; English flips RTL; no hard-coded strings.
 - [ ] Ping success and localized error render correctly.
 - [ ] Review with the human before CI work.
@@ -464,15 +466,17 @@ quality, and security checks; block force pushes and direct pushes.
 
 **Description:** Write ADR-0001 (stack versions), ADR-0002 (Maven 3.10.2), ADR-0003
 (SonarQube self-hosted), ADR-0004 (signing spike), ADR-0005 (development builds over Expo Go),
-ADR-0006 (Android-only V1), threat model v0, runbook v0, a README quickstart, and a demo scope
-note that says Android-only and labels any iOS visuals as simulator/mockup.
+ADR-0006 (Android-only V1), ADR-0007 (Android emulator), threat model v0, runbook v0, a README
+quickstart, and a demo scope note that says Android emulator, records the hardware-backed
+caveat, and labels any iOS visuals as simulator/mockup.
 
 **Acceptance criteria:**
 - [ ] Each ADR has context, decision, consequences, and status.
 - [ ] The threat model covers mobile, API, Odoo, ledger, payer simulator, and trust boundaries.
-- [ ] The runbook covers setup, compose, tests, Sonar, reset, and Android device install.
+- [ ] The runbook covers setup, compose, tests, Sonar, reset, and Android emulator boot.
 - [ ] The README quickstart works from a clean clone on Windows.
-- [ ] The README and demo scope say Android-only; iOS visuals are labeled as simulator/mockup.
+- [ ] The README and demo scope say Android emulator, record the hardware-backed caveat, and
+      label iOS visuals as simulator/mockup.
 - [ ] `AGENTS.md` points at `CONSTRAINTS.md` and the specs.
 
 **Verification:**

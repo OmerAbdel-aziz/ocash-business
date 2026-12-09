@@ -3,6 +3,9 @@
 Status: Accepted — 2026-12-09
 Supersedes: PRD §3 "Platforms: Android and iOS, both demoed on physical devices" for V1.
 
+> Update 2026-12-09: ADR-0007 replaces the physical Android device with the API 34 emulator.
+> The iOS deferral in this ADR stands.
+
 ## Context
 
 - The Week 0 plan asks for a biometric-gated P-256 key on a physical Android device and a

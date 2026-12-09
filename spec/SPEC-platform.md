@@ -1,6 +1,6 @@
 # Spec: Platform — V1
 
-Status: Approved — 2026-12-09 · Scope decision: Android-only physical demo, iOS deferred (ADR-0006)
+Status: Approved — 2026-12-09 · Scope: Android emulator (API 34), iOS deferred (ADR-0006, ADR-0007)
 Source: `Business Banking App — PRD v1 (POC).md`, `spec/capability-map.md`
 Repository: https://github.com/OmerAbdel-aziz/ocash-business
 
@@ -14,7 +14,7 @@ module starts from a working, gated baseline:
 - Correlation IDs, structured logs, health/metrics, and an append-only audit trail exist
   before any money moves.
 - Arabic/English and RTL scaffolding exist before the first product screen.
-- The Week 0 spike proves biometric-gated device signing on the physical Android device;
+- The Week 0 spike proves biometric-gated device signing on the Android emulator;
   iOS is deferred (ADR-0006), with a CI compile check and clearly labeled visuals.
 
 The platform does **not** implement ledger, identity, payroll, collections, or cash-flow
@@ -36,7 +36,7 @@ through Dependabot; minor/major upgrades need an ADR.
 | Persistence | Spring Data JPA / Hibernate | 7.4.15 (managed) | Managed by Boot 4.2 |
 | Security | Spring Security | 7.2.0 (managed) | Managed by Boot 4.2; identity module builds on it |
 | Mobile | Expo SDK | 58.0.0 | Current; React Native 0.88, React 19.3, Node ≥ 22.13: https://docs.expo.dev/versions/latest/ |
-| Platform scope | Android physical demo; iOS deferred | — | ADR-0006; no paid Apple account and no Mac in the Windows-only workspace |
+| Platform scope | Android emulator (API 34); iOS deferred | — | ADR-0007; personal phone has real payment apps, iOS has no paid account/Mac |
 | Mobile language | TypeScript | 5.x (Expo template) | `strict: true` |
 | Mobile navigation | Expo Router | SDK 58 | File-based routing, default Expo template |
 | Mobile server state | TanStack Query | 5.x | Cache/retry/loading states for the API |
@@ -48,7 +48,7 @@ through Dependabot; minor/major upgrades need an ADR.
 | Integration tests | Testcontainers | 2.0.5 | Coordinates are `org.testcontainers:testcontainers-junit-jupiter` and `org.testcontainers:testcontainers-postgresql` |
 | Property-based tests | QuickTheories | 0.26 | Framework-agnostic, works inside JUnit 6. jqwik 1.10.x still targets JUnit Platform 1.x and carries an anti-AI usage clause, so it is not used. |
 | Mobile tests | Jest + React Native Testing Library | Expo template | Unit/component tests |
-| E2E (later) | Maestro | current | Scripted demo flow on the Android device |
+| E2E (later) | Maestro | current | Scripted demo flow on the Android emulator |
 
 ### Backend dependency set (platform)
 
@@ -92,8 +92,10 @@ org.quicktheories:quicktheories
 - **WSL (optional):** not a second workspace and not a second copy. It is not part of the
   acceptance criteria; Linux parity is verified by GitHub Actions. No Node/JDK upgrade is
   required for the POC.
-- **Android:** `adb`/`ANDROID_HOME` are missing → install Android Studio + SDK in Week 0.
-  A physical Android device is used; Play Console is not required for a sideloaded build.
+- **Android:** SDK is installed at `C:\Users\user\AppData\Local\Android\Sdk`; `ANDROID_HOME`
+  and `PATH` are set. V1 uses an **Android emulator (API 34, Google APIs, x86_64)** because
+  the personal phone carries real payment apps (ADR-0007). The emulator keystore is
+  software-backed; hardware-backed validation remains an open Week 0 item.
 - **iOS:** deferred for V1 (ADR-0006). No paid Apple Developer account is active, EAS iPhone
   device builds require one, and the only free iPhone path is a local macOS build with a free
   Apple ID + Xcode Personal Team. The team is on Windows. V1 keeps the JS cross-platform and
@@ -373,7 +375,7 @@ end-to-end set on the demo flow.
       DELETE at the database level; an integration test proves both.
 - [ ] **SC-P5 Migrations:** Flyway applies `V1` to an empty Postgres 18.7; JPA validates
       the schema; the Testcontainers integration suite passes.
-- [ ] **SC-P6 Mobile:** a development build runs on the physical Android device; the smoke
+- [ ] **SC-P6 Mobile:** a development build runs on the Android emulator (API 34); the smoke
       screen renders in Arabic and English; switching language flips RTL; no hard-coded UI
       strings. The iOS project compiles on the macOS CI runner with code signing disabled.
 - [ ] **SC-P7 CI:** a PR runs backend, mobile, quality, and security jobs; the SonarQube
@@ -381,11 +383,12 @@ end-to-end set on the demo flow.
       and enabled on `main`.
 - [ ] **SC-P8 Dependency scan:** no high/critical vulnerabilities; any exception is in a
       suppressions file with an owner and expiry.
-- [ ] **SC-P9 Week 0 signing spike:** on the physical Android device, a biometric-gated P-256
-      key signs a challenge and the Spring Boot endpoint verifies it. iOS signing is deferred
-      (ADR-0006). The result, library/native choice, and fallback are recorded in ADR-0004.
-- [ ] **SC-P10 Tooling:** Android SDK/`adb` works on Windows; a physical Android device is
-      available; the macOS CI job compiles the iOS project with code signing disabled.
+- [ ] **SC-P9 Week 0 signing spike:** on the Android emulator, a biometric-gated P-256 key
+      signs a challenge and the Spring Boot endpoint verifies it; the
+      `KeyInfo.isInsideSecureHardware()` result is recorded. Hardware-backed validation on a
+      clean physical device remains an open item (ADR-0007).
+- [ ] **SC-P10 Tooling:** Android SDK/`adb` works on Windows; the API 34 emulator boots and
+      is visible to `adb`; the macOS CI job compiles the iOS project with code signing disabled.
 - [ ] **SC-P11 Docs:** ADR-0001 (stack versions), ADR-0002 (Maven 3.10.2), ADR-0003
       (self-hosted SonarQube), ADR-0004 (signing spike), ADR-0005 (development builds over
       Expo Go), ADR-0006 (Android-only V1), threat model v0, runbook v0, and a README
@@ -401,9 +404,10 @@ end-to-end set on the demo flow.
 |---|---|---|
 | SonarQube service container is slow/flaky in CI | High (blocks merges) | Wait loop with a 5-minute timeout, retry once; fallback to a persistent self-hosted SonarQube, recorded in ADR-0003 |
 | Expo dev build cannot expose Keystore/Secure Enclave signing | High (payroll critical path) | Week 0 spike; fallback is a thin custom Expo module; ADR-0004 records the outcome |
+| Hardware-backed key storage is not proven on the emulator | High (FR-2 claim) | Record `isInsideSecureHardware()`; label the demo as emulator/software-backed; validate on a clean physical or cloud device before the bank-facing claim |
 | iOS is deferred; the demo is Android-only | High (PRD asked for both platforms) | ADR-0006 records the deviation; keep the code cross-platform, add a macOS CI compile check, and label iOS visuals as simulator/mockups, not a physical demo |
 | iOS compile check fails on the macOS runner | Medium | Keep the check advisory until the app stabilizes, fix native config, and keep the Android demo unaffected |
-| Android SDK/`adb` is missing | Medium | Week 0 installs Android Studio + SDK; physical device via USB |
+| Emulator image download can be slow or reset | Medium | Direct curl download with retry/resume; sdkmanager retry; AVD script in the runbook |
 | Spring Boot 4 novelty (Jackson 3, JUnit 6, renamed starters) | Medium | Source-driven implementation, pinned versions, compatibility checks before coding |
 | SonarQube Community Build DB version support | Medium | Pin Sonar DB to PostgreSQL 17; verify against SonarQube requirements during setup |
 | Scope creep in the platform | High | This spec is the boundary; business features belong to their module specs |
@@ -423,8 +427,9 @@ Recorded 2026-12-09:
 
 1. **Repository:** public GitHub repo created via CLI:
    https://github.com/OmerAbdel-aziz/ocash-business.
-2. **Platform scope:** option 4 — Android-only physical demo; iOS is deferred (ADR-0006).
-   No paid Apple Developer account and no Mac in the Windows-only workspace.
+2. **Platform scope:** Android emulator (API 34) for V1; iOS deferred (ADR-0006, ADR-0007).
+   The personal phone carries real payment apps, so USB debugging is not enabled; no paid
+   Apple account and no Mac.
 3. **SonarQube:** ephemeral Docker container in CI; a persistent instance is the documented
    fallback.
 4. **Coverage thresholds:** approved — backend 80% domain/application + 70% overall;
@@ -437,8 +442,11 @@ Recorded 2026-12-09:
    the first build task; `AGENTS.md` references it.
 9. **iOS visuals:** a simulator build or static mockups, clearly labeled; no fake live iOS
    signing flow. The iOS project gets a compile check on a macOS CI runner.
+10. **Hardware-backed signing:** the emulator proves the flow, not hardware backing. A clean
+    physical or cloud Android device is required before the bank-facing hardware-backed claim.
 
 ## Open Questions
 
-None for the platform. Odoo seed shape and the QR payload format are resolved in their own
-module specs.
+1. Hardware-backed validation: can we use a clean/dedicated Android phone or a cloud physical
+   device for a one-off signing check before the demo? If not, the demo labels the keystore
+   as emulator/software-backed.
