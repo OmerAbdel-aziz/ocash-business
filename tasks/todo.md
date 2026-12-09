@@ -18,7 +18,8 @@ Quality bar: `CONSTRAINTS.md`
   no StrongBox. The verifier was moved to a temp workspace outside the repo; the nested
   `spike/device-signing` branch was deleted. The verifier is green: 4/4 tests (valid
   signature, replay rejected, wrong key rejected, context loads) on Boot 4.2.0 / Java 21.
-  Expo module next.
+  The Expo app + local EC P-256 module are written; the native build is running on the
+  Redmi 15. Verifier is on **8090** (8080 is MiniTool, 8081 is Metro).
 
 ## Phase 0 — Week 0
 
@@ -63,7 +64,7 @@ Timebox: 3 days.
 - [x] Confirmed the Redmi 15 has fingerprint + face, secure lock screen, verified boot green, TEE, no StrongBox.
 - [x] Moved the backend verifier to the temp workspace; deleted the nested `spike/device-signing` branch.
 - [x] Build/verify the verifier (`mvnw.cmd test`): 4/4 tests pass on Spring Boot 4.2.0 / Java 21.
-- [ ] Create the Expo dev build + local `device-signing` module with EC P-256 + BiometricPrompt.
+- [x] Create the Expo dev build + local `device-signing` module with EC P-256 + BiometricPrompt.
 - [ ] Run the sign/verify flow on the Redmi 15.
 - [ ] Record the result in ADR-0004.
 
