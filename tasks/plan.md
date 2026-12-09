@@ -4,6 +4,15 @@ Source spec: `spec/SPEC-platform.md`
 Quality bar: `CONSTRAINTS.md`
 Repository: https://github.com/OmerAbdel-aziz/ocash-business
 
+## Status (2026-12-09)
+
+- **Task 1 — complete:** Redmi 15 authorized (`d8853c6e`), Android SDK/`adb` on PATH,
+  ADR-0007 and the runbook updated.
+- **Task 2 — in progress:** `react-native-biometrics` rejected (RSA-2048 only); thin Expo
+  EC P-256 module chosen; minimal Spring Boot verifier scaffolded on `spike/device-signing`
+  (WIP); mobile module and device run next.
+- **Task 3 — not started.**
+
 ## Overview
 
 Build the platform foundation for the POC: a working local stack, a Spring Boot API
@@ -49,8 +58,8 @@ simulator/mockup material rather than a physical demo.
 
 ### Phase 0 — Week 0: prove the risky parts
 
-- [ ] Task 1: Week 0 environment readiness (Android SDK, Redmi 15, iOS deferral)
-- [ ] Task 2: Signing spike on the Redmi 15 (biometric EC P-256 key, sign, server verify)
+- [x] Task 1: Week 0 environment readiness (Android SDK, Redmi 15, iOS deferral)
+- [ ] Task 2: Signing spike on the Redmi 15 (biometric EC P-256 key, sign, server verify) — in progress
 - [ ] Task 3: Local stack (Postgres 18.7 + SonarQube 26.12 + Sonar Postgres 17)
 
 ### Checkpoint 0
