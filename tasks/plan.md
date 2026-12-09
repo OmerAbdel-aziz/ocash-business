@@ -1,0 +1,124 @@
+# Implementation Plan: Platform Foundation (V1)
+
+Source spec: `spec/SPEC-platform.md`
+Quality bar: `CONSTRAINTS.md`
+Repository: https://github.com/OmerAbdel-aziz/ocash-business
+
+## Overview
+
+Build the platform foundation for the POC: a working local stack, a Spring Boot API
+and Expo app scaffold, correlation IDs and structured logs, an append-only audit trail,
+Arabic/English RTL scaffolding, CI with a self-hosted SonarQube gate and dependency
+scanning, and the Week 0 device-signing spike.
+
+The plan front-loads the two highest risks: **device signing on physical devices without
+paid developer accounts** and **SonarQube running reliably in CI**. Everything else is
+sequenced after those are proven or an approved fallback exists.
+
+## Architecture Decisions
+
+- **Spring Boot 4.2.0 on Java 21**, Maven 3.10.2 wrapper. Boot 4.2 is current (Nov 2026);
+  Java 21 is installed and within Boot's supported range. Boot 4 starter names and
+  Jackson 3/JUnit 6 differences are handled via source-driven implementation.
+- **PostgreSQL 18.7** for the app; **PostgreSQL 17** for SonarQube. Pin both; SonarQube
+  Community Build's supported DB matrix is verified in Task 3.
+- **Expo SDK 58 / React Native 0.88 / React 19.3**, development builds, OTA disabled.
+  Windows is the only workspace; WSL is optional and mounts the same repo.
+- **Hexagonal, package-by-feature backend.** Domain code has no framework or adapter
+  dependencies; application services may use Spring's transaction annotations but no
+  adapter, JPA, or web types. ArchUnit enforces the direction.
+- **Append-only audit in the platform**, written by later modules. The database rejects
+  UPDATE/DELETE; the application exposes append only.
+- **API contract:** `/api/v1`, RFC 9457 Problem Details with stable `code`, `messageKey`,
+  `params`, `correlationId`. No localized UI strings from the API.
+- **CI quality gate:** ephemeral SonarQube Community Build container in one quality job,
+  `sonar.qualitygate.wait=true`, required for merge. Persistent instance is the fallback.
+- **Property tests:** QuickTheories 0.26 inside JUnit 6 tests (jqwik 1.10.x targets
+  JUnit Platform 1.x and is not compatible with Boot 4.2's JUnit 6).
+- **Quality bar:** `CONSTRAINTS.md` is canonical. Rows move from *planned* to *enforced*
+  only after a deliberate-violation and clean-control run.
+
+## Task List
+
+### Phase 0 — Week 0: prove the risky parts
+
+- [ ] Task 1: Week 0 environment readiness (Android SDK, devices, EAS, iOS path)
+- [ ] Task 2: Device-signing spike (biometric P-256 key, sign, server verify)
+- [ ] Task 3: Local stack (Postgres 18.7 + SonarQube 26.12 + Sonar Postgres 17)
+
+### Checkpoint 0
+
+- [ ] A physical Android device is connected; the iOS path is proven or an approved
+      fallback is recorded.
+- [ ] The signing spike verifies on Android and on iOS (or the approved fallback).
+- [ ] `docker compose up -d` gives a healthy stack; SonarQube reports UP.
+- [ ] Review with the human before backend/mobile implementation.
+
+### Phase 1 — Backend vertical slice
+
+- [ ] Task 4: Spring Boot scaffold, `/api/v1/ping`, Problem Details, health
+- [ ] Task 5: Correlation ID filter + ECS structured logging
+- [ ] Task 6: Flyway + PostgreSQL + Testcontainers integration test
+- [ ] Task 7: Append-only audit trail (table, trigger, port, adapter)
+- [ ] Task 8: Security baseline + Actuator metrics
+- [ ] Task 9: Backend quality tooling (Spotless, JaCoCo, ArchUnit, OWASP DC)
+
+### Checkpoint 1
+
+- [ ] `./mvnw -B verify` passes with unit + integration tests and coverage thresholds.
+- [ ] A request with `X-Correlation-ID` is echoed and appears in ECS logs.
+- [ ] Audit UPDATE/DELETE is rejected by the database.
+- [ ] Review with the human before mobile implementation.
+
+### Phase 2 — Mobile vertical slice
+
+- [ ] Task 10: Expo scaffold + smoke screen (strict TypeScript, dev build)
+- [ ] Task 11: Arabic/English, RTL, locale switch, `Intl` formatting
+- [ ] Task 12: Typed API client + ping screen + Problem Details rendering
+- [ ] Task 13: Mobile quality tooling (ESLint, Prettier, Jest, depcruise, a11y)
+- [ ] Task 14: Maestro smoke flow (launch → language switch → ping)
+
+### Checkpoint 2
+
+- [ ] App runs on the physical Android device (and iOS if available).
+- [ ] Arabic default; switching to English flips RTL; no hard-coded strings.
+- [ ] Ping screen renders the API result and a localized API error.
+- [ ] Review with the human before CI work.
+
+### Phase 3 — CI, merge gate, documentation
+
+- [ ] Task 15: GitHub Actions CI (backend, mobile, quality, security)
+- [ ] Task 16: SonarQube service container + quality gate wait
+- [ ] Task 17: Dependency scanning + Dependabot + secret scanning
+- [ ] Task 18: Branch protection / ruleset on `main`
+- [ ] Task 19: ADRs, threat model v0, runbook v0, README quickstart
+
+### Checkpoint 3 — Complete
+
+- [ ] All SC-P1…SC-P13 in `spec/SPEC-platform.md` are satisfied.
+- [ ] A deliberate failing change is blocked by the required checks.
+- [ ] The README quickstart works from a clean clone on Windows.
+- [ ] Human review of the completed platform before the `ledger` module starts.
+
+## Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| No paid developer accounts; iOS physical signing unproven | High | Task 1 decides the path (free Apple ID + Xcode Personal Team or EAS); Task 2 proves it; fallback documented in ADR-0004 and approved before payroll |
+| SonarQube service container slow/flaky in CI | High | One quality job, 5-minute wait loop, retry once; persistent self-hosted fallback in ADR-0003 |
+| Expo dev build cannot expose Keystore/Secure Enclave signing | High | Task 2 spike; fallback is a thin custom Expo module; decision recorded |
+| Spring Boot 4 novelty (Jackson 3, JUnit 6, renamed starters) | Medium | Pinned versions, source-driven implementation, compatibility checks before each task |
+| SonarQube DB version support | Medium | Sonar DB pinned to PostgreSQL 17; verify in Task 3 |
+| CI runtime grows past tolerance | Medium | Cache Maven/npm, one Sonar startup, artifact reuse, no E2E on every PR |
+| Scope creep in the platform | High | This plan follows `spec/SPEC-platform.md`; business behavior belongs to module specs |
+| Windows/WSL path confusion | Low | Windows is the only workspace; `.gitattributes` enforces LF; CI runs Linux |
+
+## Open Questions
+
+1. **iOS signing:** Is there a Mac + iPhone + free Apple ID for an Xcode Personal Team
+   build, or should Task 1 test the EAS free-account path? If neither works, choose the
+   fallback (simulator for the demo, or obtain an account) before payroll.
+2. **Branch protection:** confirm the public repo's ruleset can require all four checks
+   on the current GitHub plan. Task 18 verifies.
+3. **SonarQube anonymous analysis:** confirm the ephemeral Community Build accepts
+   anonymous scans and gate polling; otherwise Task 16 adds a token bootstrap step.

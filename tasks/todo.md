@@ -1,0 +1,488 @@
+# Platform Tasks
+
+Source spec: `spec/SPEC-platform.md`
+Plan: `tasks/plan.md`
+Quality bar: `CONSTRAINTS.md`
+
+## Phase 0 — Week 0
+
+### Task 1: Week 0 environment readiness
+
+**Description:** Prepare the Windows dev environment and decide the iOS install path.
+Install Android Studio/SDK and verify `adb`; connect the physical Android device and
+iPhone; install the EAS CLI; check the free Apple ID + Xcode/EAS options; record the
+decision and fallback. Windows is the only workspace.
+
+**Acceptance criteria:**
+- [ ] `./mvnw -version` (or `mvnw.cmd -version`) reports Java 21; `node -v` is 24.x; Docker runs.
+- [ ] `adb devices` shows the physical Android device.
+- [ ] EAS CLI is installed and `eas whoami` (or the login state) is recorded.
+- [ ] The iOS path is decided: Mac + free Apple ID + Xcode Personal Team, EAS free-account
+      test, or an approved fallback.
+- [ ] `docs/runbook.md` has an environment section with the device and account state.
+
+**Verification:**
+- [ ] `mvnw.cmd -version`, `node -v`, `docker version`, `adb devices`, `npx eas --version`.
+- [ ] Manual check: both devices are visible/available for the spike.
+
+**Dependencies:** None
+**Files likely touched:** `docs/runbook.md`, `docs/adr/0004-device-signing.md`
+**Estimated scope:** Small
+
+---
+
+### Task 2: Device-signing spike
+
+**Description:** In a throwaway branch, generate a biometric-gated P-256 key on each
+device, sign a challenge, and verify it in a minimal Spring Boot endpoint. Evaluate
+`react-native-biometrics` against a thin Expo module using Android Keystore and iOS
+Secure Enclave. Record the result. Timebox: 3 days.
+
+**Acceptance criteria:**
+- [ ] The key is generated only after biometric authentication on Android; iOS uses the
+      decided path.
+- [ ] The server verifies the signature with the registered public key.
+- [ ] A tampered challenge or signature is rejected.
+- [ ] Re-enrollment and key-rotation behavior is noted for the identity module.
+- [ ] ADR-0004 records the chosen library/native module, failure modes, and fallback.
+- [ ] Spike code is not merged into `main`; only the ADR and any reusable module scaffold.
+
+**Verification:**
+- [ ] Automated server-side verification test.
+- [ ] Manual sign/verify demo on each available device.
+- [ ] ADR review with the human.
+
+**Dependencies:** Task 1
+**Files likely touched:** `spike/device-signing/**` (throwaway), `docs/adr/0004-device-signing.md`, optional `mobile/modules/device-signing/**`
+**Estimated scope:** Medium (spike, timeboxed)
+
+---
+
+### Task 3: Local stack
+
+**Description:** Add Docker Compose with app PostgreSQL 18.7, SonarQube 26.12 Community
+Build, and Sonar PostgreSQL 17. Add healthchecks, volumes, port isolation, `.env.example`,
+and runbook notes for `vm.max_map_count` and reset.
+
+**Acceptance criteria:**
+- [ ] `docker compose -f infra/compose.yml up -d` starts all services healthy.
+- [ ] `http://localhost:9000/api/system/status` returns `UP`.
+- [ ] The app database is reachable on 5432; the Sonar database is isolated on 5433.
+- [ ] `down -v` resets cleanly; the runbook documents sysctl and reset.
+- [ ] No real secrets; local defaults are in `.env.example`.
+
+**Verification:**
+- [ ] `docker compose ps` shows healthy.
+- [ ] `curl localhost:9000/api/system/status`.
+- [ ] `psql` or `docker exec` runs `select 1` against the app DB.
+
+**Dependencies:** None (can run in parallel with Tasks 1–2)
+**Files likely touched:** `infra/compose.yml`, `.env.example`, `docs/runbook.md`
+**Estimated scope:** Small
+
+---
+
+## Checkpoint 0
+
+- [ ] Physical Android device connected; iOS path proven or fallback approved.
+- [ ] Signing spike verifies on Android and iOS (or the approved fallback).
+- [ ] Local stack healthy; SonarQube UP.
+- [ ] Review with the human before backend implementation.
+
+## Phase 1 — Backend vertical slice
+
+### Task 4: Spring Boot scaffold, ping, Problem Details
+
+**Description:** Create the Spring Boot 4.2 app on Java 21 with the Maven wrapper. Add
+`/api/v1/ping`, RFC 9457 Problem Details (`code`, `messageKey`, `params`,
+`correlationId`), and a health endpoint. Keep secrets in env placeholders.
+
+**Acceptance criteria:**
+- [ ] `./mvnw -B verify` passes.
+- [ ] API starts on 8080; management health on 8081 returns `UP`.
+- [ ] `GET /api/v1/ping` returns 200 with a correlation ID.
+- [ ] An unknown route returns `application/problem+json` with the agreed fields.
+- [ ] No secrets in `application.yml`.
+
+**Verification:**
+- [ ] `./mvnw -B verify`.
+- [ ] `curl` ping, unknown route, and health.
+- [ ] `@WebMvcTest` for ping and error mapping.
+
+**Dependencies:** Task 3
+**Files likely touched:** `backend/pom.xml`, `backend/mvnw`, `backend/mvnw.cmd`, `backend/.mvn/**`, `backend/src/main/resources/application.yml`, `backend/src/main/java/com/ocash/business/OcashBusinessApplication.java`, `backend/src/main/java/com/ocash/business/platform/web/**`, `backend/src/test/java/com/ocash/business/platform/web/**`
+**Estimated scope:** Medium
+
+---
+
+### Task 5: Correlation ID and ECS structured logging
+
+**Description:** Add a servlet filter that accepts or generates `X-Correlation-ID`, puts it
+in MDC, and echoes it. Enable ECS structured console logging. Verify no PII or tokens are
+logged.
+
+**Acceptance criteria:**
+- [ ] Console logs are ECS JSON and contain `correlationId` on request logs.
+- [ ] An incoming `X-Correlation-ID` is echoed; a missing one is generated.
+- [ ] Oversized or malformed IDs are rejected or normalized safely.
+- [ ] A log sample contains no tokens, PINs, signatures, or personal data.
+
+**Verification:**
+- [ ] `./mvnw -B verify`.
+- [ ] `curl` with and without the header; inspect logs.
+- [ ] Unit test for the filter.
+
+**Dependencies:** Task 4
+**Files likely touched:** `backend/src/main/java/com/ocash/business/platform/observability/CorrelationIdFilter.java`, `backend/src/main/resources/application.yml`, `backend/src/test/java/com/ocash/business/platform/observability/CorrelationIdFilterTest.java`
+**Estimated scope:** Small
+
+---
+
+### Task 6: Flyway, PostgreSQL, Testcontainers
+
+**Description:** Add the PostgreSQL driver, Flyway with the PostgreSQL module, a baseline
+migration, and a Testcontainers integration test. Use `ddl-auto=validate`; no schema
+auto-generation.
+
+**Acceptance criteria:**
+- [ ] Flyway applies `V1__platform_metadata.sql` to an empty PostgreSQL 18.7.
+- [ ] The app starts with `ddl-auto=validate`.
+- [ ] A `*IT` test with `testcontainers-postgresql` passes in `verify`.
+- [ ] No schema auto-generation is enabled.
+
+**Verification:**
+- [ ] `./mvnw -B verify`.
+- [ ] Inspect `flyway_schema_history`.
+- [ ] Testcontainers integration test.
+
+**Dependencies:** Task 4
+**Files likely touched:** `backend/pom.xml`, `backend/src/main/resources/application.yml`, `backend/src/main/resources/db/migration/V1__platform_metadata.sql`, `backend/src/test/java/com/ocash/business/platform/persistence/**`
+**Estimated scope:** Medium
+
+---
+
+### Task 7: Append-only audit trail
+
+**Description:** Add the `audit_event` table and trigger, the `AuditEvent` record, the
+`AuditLog` port, and a JDBC adapter. The application exposes append only; UPDATE/DELETE are
+rejected at the database level.
+
+**Acceptance criteria:**
+- [ ] An append writes actor, device, action, entity type/id, version hash, signature ref,
+      correlation ID, and metadata.
+- [ ] UPDATE and DELETE are rejected by the trigger; an integration test proves both.
+- [ ] No application method mutates or deletes audit rows.
+- [ ] Indexes support querying by entity and time.
+
+**Verification:**
+- [ ] `./mvnw -B verify`.
+- [ ] Integration test that attempts UPDATE/DELETE and expects failure.
+
+**Dependencies:** Task 6
+**Files likely touched:** `backend/src/main/resources/db/migration/V2__audit.sql`, `backend/src/main/java/com/ocash/business/platform/audit/**`, `backend/src/test/java/com/ocash/business/platform/audit/**`
+**Estimated scope:** Medium
+
+---
+
+### Task 8: Security baseline and Actuator
+
+**Description:** Add Spring Security with explicit rules: health and ping public, all other
+API routes authenticated (401 until identity arrives). Expose health/info/metrics/prometheus
+on the management port and add the Prometheus registry.
+
+**Acceptance criteria:**
+- [ ] `/actuator/health` and `/api/v1/ping` are public.
+- [ ] An unknown API route returns 401/403, not 200.
+- [ ] Metrics and Prometheus are available on the management port.
+- [ ] No default password is printed; no secrets are committed.
+- [ ] Security rules are covered by a test.
+
+**Verification:**
+- [ ] `./mvnw -B verify`.
+- [ ] `curl` public and protected routes.
+- [ ] `curl localhost:8081/actuator/metrics`.
+
+**Dependencies:** Task 4
+**Files likely touched:** `backend/src/main/java/com/ocash/business/platform/config/SecurityConfig.java`, `backend/src/main/resources/application.yml`, `backend/pom.xml`, `backend/src/test/java/com/ocash/business/platform/config/SecurityConfigTest.java`
+**Estimated scope:** Small
+
+---
+
+### Task 9: Backend quality tooling
+
+**Description:** Add Spotless, JaCoCo thresholds, a plain ArchUnit test, Failsafe for
+`*IT`, and the OWASP Dependency-Check profile. Wire them into `verify` or the security
+profile as appropriate.
+
+**Acceptance criteria:**
+- [ ] `./mvnw -B verify` runs unit + integration tests and JaCoCo checks.
+- [ ] Coverage below 80% on `domain`/`application` or 70% overall fails the build.
+- [ ] `spotless:check` fails on unformatted code; `spotless:apply` fixes it.
+- [ ] ArchUnit fails on a deliberate domain→adapter or application→adapter dependency.
+- [ ] OWASP Dependency-Check runs in the security profile and fails on CVSS ≥ 7.
+
+**Verification:**
+- [ ] Deliberate violation runs for Spotless, coverage, and ArchUnit.
+- [ ] Clean control passes.
+- [ ] `./mvnw -B verify` and `./mvnw -B -Psecurity verify`.
+
+**Dependencies:** Tasks 4–8
+**Files likely touched:** `backend/pom.xml`, `backend/src/test/java/com/ocash/business/ArchitectureTest.java`, `backend/config/spotless/**`, `docs/runbook.md`
+**Estimated scope:** Medium
+
+---
+
+## Checkpoint 1
+
+- [ ] Backend vertical slice passes `verify` with coverage and architecture checks.
+- [ ] Correlation ID is echoed and present in ECS logs.
+- [ ] Audit UPDATE/DELETE is rejected by PostgreSQL.
+- [ ] Review with the human before mobile implementation.
+
+## Phase 2 — Mobile vertical slice
+
+### Task 10: Expo scaffold and smoke screen
+
+**Description:** Create the Expo SDK 58 app with Expo Router and strict TypeScript. Set the
+app name/slug/bundle IDs, disable OTA, and add a smoke screen with a ping placeholder and a
+language toggle.
+
+**Acceptance criteria:**
+- [ ] `npm run android` produces a development build on the physical Android device.
+- [ ] TypeScript is strict; no `any`.
+- [ ] OTA is disabled in the app config.
+- [ ] The smoke screen renders.
+- [ ] `npx expo-doctor` passes.
+
+**Verification:**
+- [ ] `npm run android`; manual check on the device.
+- [ ] `npx expo-doctor`.
+- [ ] `npm run typecheck` (script added here or in Task 13).
+
+**Dependencies:** Task 1
+**Files likely touched:** `mobile/**` (generated scaffold), `mobile/app.json` or `app.config.ts`, `mobile/app/index.tsx`
+**Estimated scope:** Medium
+
+---
+
+### Task 11: Arabic/English, RTL, locale switch, formatting
+
+**Description:** Add i18next/react-i18next with `ar` and `en` resources, Arabic as the
+default, a locale provider, RTL switching via `I18nManager`, a reload notice, and a single
+`Intl` formatting module (dates, numbers, SDG, `latn` digits). Add the no-literal-string
+ESLint rule.
+
+**Acceptance criteria:**
+- [ ] Arabic is the default; switching to English updates the UI.
+- [ ] RTL flips on both platforms (reload allowed and explained).
+- [ ] `ar` and `en` have identical key sets; a test proves parity.
+- [ ] Dates/currency use the shared formatting module with `latn` digits.
+- [ ] A deliberate JSX literal fails the i18n lint rule.
+
+**Verification:**
+- [ ] `npm test`.
+- [ ] Manual switch on Android (and iOS if available).
+- [ ] Deliberate literal lint failure.
+
+**Dependencies:** Task 10
+**Files likely touched:** `mobile/src/i18n/**`, `mobile/src/lib/format.ts`, `mobile/app/_layout.tsx`, `mobile/eslint.config.js`, `mobile/__tests__/**`
+**Estimated scope:** Medium
+
+---
+
+### Task 12: Typed API client and ping screen
+
+**Description:** Add an API client with a base URL from `EXPO_PUBLIC_API_URL`, Zod response
+validation, TanStack Query, Problem Details error rendering, and a ping screen. Use MSW for
+network-level tests.
+
+**Acceptance criteria:**
+- [ ] The ping screen calls `/api/v1/ping` and shows the status and correlation ID.
+- [ ] A Problem Details error renders the localized `messageKey` and correlation ID.
+- [ ] Zod rejects a malformed response; a test proves it.
+- [ ] MSW tests pass for success and error.
+
+**Verification:**
+- [ ] `npm test`.
+- [ ] Manual run against the local API.
+- [ ] Malformed-response test.
+
+**Dependencies:** Tasks 4, 10, 11
+**Files likely touched:** `mobile/src/lib/api.ts`, `mobile/src/features/ping/**`, `mobile/__tests__/**`, `mobile/package.json`
+**Estimated scope:** Medium
+
+---
+
+### Task 13: Mobile quality tooling
+
+**Description:** Add ESLint/Prettier, Jest coverage thresholds, `tsc --noEmit`, dependency
+cruiser boundaries, `react-native-accessibility-engine`, and the `check:fast`/`check:task`/
+`check:full` scripts. Update `CONSTRAINTS.md` rows from planned to enforced with evidence.
+
+**Acceptance criteria:**
+- [ ] `npm run lint`, `typecheck`, `format:check`, and `test -- --coverage` pass.
+- [ ] Coverage below 60% fails.
+- [ ] depcruise fails on a deliberate cross-feature import or a `src/lib` → feature import.
+- [ ] The accessibility matcher fails on a deliberate missing label.
+- [ ] `check:fast` stays under 30 seconds on this repo.
+
+**Verification:**
+- [ ] Deliberate violation and clean control for coverage, boundaries, and accessibility.
+- [ ] Record evidence in the task/PR and update `CONSTRAINTS.md`.
+
+**Dependencies:** Tasks 10–12
+**Files likely touched:** `mobile/package.json`, `mobile/eslint.config.js`, `mobile/.prettierrc`, `mobile/jest.config.js`, `mobile/.dependency-cruiser.js`, `mobile/jest.setup.ts`, `CONSTRAINTS.md`
+**Estimated scope:** Medium
+
+---
+
+### Task 14: Maestro smoke flow
+
+**Description:** Add a Maestro flow: launch, switch language, tap ping, assert the response
+status. Run it on the physical Android device; run it on iOS if available.
+
+**Acceptance criteria:**
+- [ ] `npx maestro test e2e/smoke.yaml` passes on Android.
+- [ ] The flow asserts Arabic and English text.
+- [ ] The runbook documents device setup and how to rerun the flow.
+- [ ] If Maestro cannot drive the available device/API level, the fallback is recorded.
+
+**Verification:**
+- [ ] Run the flow on the device.
+- [ ] `npx maestro test e2e/smoke.yaml`.
+
+**Dependencies:** Task 12
+**Files likely touched:** `mobile/e2e/smoke.yaml`, `docs/runbook.md`
+**Estimated scope:** Small
+
+---
+
+## Checkpoint 2
+
+- [ ] App runs on the physical Android device (and iOS if available).
+- [ ] Arabic default; English flips RTL; no hard-coded strings.
+- [ ] Ping success and localized error render correctly.
+- [ ] Review with the human before CI work.
+
+## Phase 3 — CI, merge gate, documentation
+
+### Task 15: CI backend and mobile jobs
+
+**Description:** Add GitHub Actions with backend and mobile jobs: JDK 21 + Maven wrapper,
+Node 24 + npm, caching, test/coverage artifacts, and `expo-doctor`. Keep the workflow
+readable and fast.
+
+**Acceptance criteria:**
+- [ ] A PR runs both jobs; both pass on `main`.
+- [ ] Maven and npm caches are configured.
+- [ ] JaCoCo and lcov artifacts are uploaded.
+- [ ] The backend job runs `./mvnw -B verify`; the mobile job runs lint, typecheck, and tests.
+- [ ] No secrets are required for these jobs.
+
+**Verification:**
+- [ ] Open a draft PR; observe the runs.
+- [ ] Re-run after a failure; confirm artifacts.
+
+**Dependencies:** Tasks 9, 13
+**Files likely touched:** `.github/workflows/ci.yml`, `docs/runbook.md`
+**Estimated scope:** Medium
+
+---
+
+### Task 16: SonarQube service and quality gate
+
+**Description:** Add a `quality` job that starts SonarQube Community Build and its Postgres
+as service containers, waits for `UP`, downloads coverage artifacts, runs one multi-language
+scan, and fails on the gate. Add `sonar-project.properties`.
+
+**Acceptance criteria:**
+- [ ] The quality job scans Java and TypeScript in one project.
+- [ ] `sonar.qualitygate.wait=true` fails the job when the gate fails.
+- [ ] A deliberate coverage or duplication regression is blocked.
+- [ ] A scanner error fails the job.
+- [ ] Startup is bounded by a wait loop with a retry.
+
+**Verification:**
+- [ ] Draft PR with a deliberate violation.
+- [ ] Clean control passes.
+- [ ] Record the Sonar URL/project and gate in the runbook.
+
+**Dependencies:** Task 15
+**Files likely touched:** `.github/workflows/ci.yml`, `sonar-project.properties`, `docs/runbook.md`
+**Estimated scope:** Medium
+
+---
+
+### Task 17: Dependency scanning, Dependabot, secrets
+
+**Description:** Add OWASP Dependency-Check (backend), `npm audit` (mobile), gitleaks
+(secret scan), and Dependabot. Add a suppressions file with owner and expiry fields.
+
+**Acceptance criteria:**
+- [ ] The security job fails on a known high/critical dependency (test fixture or temporary
+      pin) and passes the clean control.
+- [ ] gitleaks fails on a planted test secret and never prints the value.
+- [ ] Dependabot opens grouped weekly PRs for Maven and npm.
+- [ ] Suppressions require owner + expiry (max 90 days).
+
+**Verification:**
+- [ ] Deliberate violation and clean control.
+- [ ] Confirm no secret value appears in logs.
+- [ ] Dependabot config validation.
+
+**Dependencies:** Task 15
+**Files likely touched:** `.github/workflows/ci.yml`, `.github/dependabot.yml`, `backend/dependency-check-suppressions.xml`, `scripts/check-secrets.ps1`
+**Estimated scope:** Medium
+
+---
+
+### Task 18: Branch protection and merge policy
+
+**Description:** Protect `main` with a ruleset requiring a PR and the backend, mobile,
+quality, and security checks; block force pushes and direct pushes.
+
+**Acceptance criteria:**
+- [ ] A direct push to `main` is rejected.
+- [ ] A PR without green checks cannot merge.
+- [ ] Admin bypass is disabled or documented as a break-glass procedure.
+- [ ] The runbook documents the flow.
+
+**Verification:**
+- [ ] Attempt a direct push (expect rejection).
+- [ ] Open a PR with a failing check (expect blocked merge).
+
+**Dependencies:** Tasks 16, 17
+**Files likely touched:** `docs/runbook.md`
+**Estimated scope:** Small
+
+---
+
+### Task 19: ADRs, threat model, runbook, README
+
+**Description:** Write ADR-0001 (stack versions), ADR-0002 (Maven 3.10.2), ADR-0003
+(SonarQube self-hosted), ADR-0004 (signing spike), threat model v0, runbook v0, and a README
+quickstart.
+
+**Acceptance criteria:**
+- [ ] Each ADR has context, decision, consequences, and status.
+- [ ] The threat model covers mobile, API, Odoo, ledger, payer simulator, and trust boundaries.
+- [ ] The runbook covers setup, compose, tests, Sonar, reset, and device install.
+- [ ] The README quickstart works from a clean clone on Windows.
+- [ ] `AGENTS.md` points at `CONSTRAINTS.md` and the specs.
+
+**Verification:**
+- [ ] Follow the quickstart from a clean clone or a fresh worktree.
+- [ ] Doc review with the human.
+
+**Dependencies:** Tasks 1–18
+**Files likely touched:** `docs/adr/**`, `docs/threat-model.md`, `docs/runbook.md`, `README.md`, `AGENTS.md`
+**Estimated scope:** Medium
+
+---
+
+## Checkpoint 3 — Complete
+
+- [ ] All SC-P1…SC-P13 in `spec/SPEC-platform.md` are satisfied.
+- [ ] A deliberate failing change is blocked by the required checks.
+- [ ] The README quickstart works from a clean clone on Windows.
+- [ ] Human review before the `ledger` module starts.

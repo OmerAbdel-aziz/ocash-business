@@ -37,7 +37,7 @@ defines "good enough to ship". If this file and a script disagree, this file win
 | Security: code | Sonar way gate: no new blocker/critical, no new vulnerabilities, 100% security hotspots reviewed, duplication ≤ 3% | `sonar-scanner -Dsonar.qualitygate.wait=true` | CI | planned |
 | Security: deps (backend) | No high/critical (CVSS ≥ 7) | OWASP Dependency-Check | CI | planned |
 | Security: deps (mobile) | No high/critical | `npm audit --audit-level=high` | CI | planned |
-| Architecture: backend | Domain/application do not depend on adapters or frameworks; adapters depend inward | ArchUnit plain test | CI | planned |
+| Architecture: backend | Domain has no framework/adapter dependencies; application has no adapter, JPA, or web dependencies | ArchUnit plain test | CI | planned |
 | Architecture: mobile | Feature folders do not import each other's internals; `src/lib` does not import features | `depcruise mobile/src` | task end + CI | planned |
 | Accessibility | Zero critical/serious RN accessibility violations; VoiceOver/TalkBack pass on the demo flow | `react-native-accessibility-engine` Jest matcher + manual checklist | task end + device review | planned |
 
