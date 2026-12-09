@@ -26,6 +26,9 @@ Quality bar: `CONSTRAINTS.md`
   (5.2 GB free on C:). AndroidX/Compose artifacts downloaded; the junction build compiled
   the local `device-signing` module but hit Kotlin "different roots" incremental-cache errors,
   so the build now runs directly from `D:\ocash-spike-mobile\android` (single filesystem root).
+  The next failure was a Windows 260-char object path in `react-native-gesture-handler`;
+  `CMAKE_OBJECT_PATH_MAX=180` is now set in the app's `defaultConfig` and the app CMake
+  caches were cleared. Rebuild is configuring Expo modules.
 
 ## Phase 0 — Week 0
 
