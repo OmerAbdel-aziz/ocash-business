@@ -460,8 +460,8 @@ quality, and security checks; block force pushes and direct pushes.
 ### Task 19: ADRs, threat model, runbook, README
 
 **Description:** Write ADR-0001 (stack versions), ADR-0002 (Maven 3.10.2), ADR-0003
-(SonarQube self-hosted), ADR-0004 (signing spike), threat model v0, runbook v0, and a README
-quickstart.
+(SonarQube self-hosted), ADR-0004 (signing spike), ADR-0005 (development builds over Expo Go),
+threat model v0, runbook v0, and a README quickstart.
 
 **Acceptance criteria:**
 - [ ] Each ADR has context, decision, consequences, and status.

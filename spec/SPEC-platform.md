@@ -99,7 +99,10 @@ org.quicktheories:quicktheories
   (https://docs.expo.dev/develop/development-builds/introduction/). The team is on Windows,
   so a physical iPhone needs either a borrowed Mac + free Apple ID or a paid account. Week 0
   decides; the fallback is recorded in ADR-0004.
-- **Expo:** development builds, OTA updates disabled (`updates.enabled=false` in app config).
+- **Expo runtime:** development builds (`expo-dev-client`), **not Expo Go**. Expo Go only
+  contains the bundled Expo SDK modules and cannot load custom native code or provide
+  hardware-backed key generation/signing (https://docs.expo.dev/develop/development-builds/introduction/).
+  OTA updates are disabled (`updates.enabled=false` in app config).
 
 ## Commands
 
@@ -385,8 +388,8 @@ end-to-end set on the demo flow.
       approved fallback); Android SDK/`adb` works on Windows; a physical Android device and
       a physical iPhone are available for the demo.
 - [ ] **SC-P11 Docs:** ADR-0001 (stack versions), ADR-0002 (Maven 3.10.2), ADR-0003
-      (self-hosted SonarQube), ADR-0004 (signing spike), threat model v0, runbook v0, and a
-      README quickstart are committed.
+      (self-hosted SonarQube), ADR-0004 (signing spike), ADR-0005 (development builds over
+      Expo Go), threat model v0, runbook v0, and a README quickstart are committed.
 - [ ] **SC-P12 Quality baseline:** backend coverage thresholds and mobile coverage threshold
       pass; `spotless:check`, ESLint, Prettier, and `tsc --noEmit` are clean.
 - [ ] **SC-P13 Constraints:** `CONSTRAINTS.md` is authored via `constraint-driven-development`,
