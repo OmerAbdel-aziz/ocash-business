@@ -19,11 +19,10 @@ Quality bar: `CONSTRAINTS.md`
   `spike/device-signing` branch was deleted. The verifier is green: 4/4 tests (valid
   signature, replay rejected, wrong key rejected, context loads) on Boot 4.2.0 / Java 21.
   The Expo app + local EC P-256 module are written; the native build is running on the
-  Redmi 15. Verifier is on **8090** (8080 is MiniTool, 8081 is Metro). The first native
-  build failed on a transient `dl.google.com` DNS error; `bundletool-1.18.3` was downloaded
-  from the Tencent mirror into a local Maven repo, the SDK path was fixed via
-  `android/local.properties`, and the online retry now autolinks `device-signing (0.1.0)`.
-  Compilation is next.
+  Redmi 15. Verifier is on **8090** (8080 is MiniTool, 8081 is Metro). The first compile
+  failed on a Windows long-path ninja error in `react-native-screens`; the project is now
+  built through the short junction `C:\ocash-spike` with clean `.cxx` caches. The offline
+  rebuild is configuring Expo modules; `device-signing (0.1.0)` is autolinked.
 
 ## Phase 0 — Week 0
 
