@@ -69,7 +69,8 @@ Timebox: 3 days.
 - [x] Build/verify the verifier (`mvnw.cmd test`): 4/4 tests pass on Spring Boot 4.2.0 / Java 21.
 - [x] Create the Expo dev build + local `device-signing` module with EC P-256 + BiometricPrompt.
 - [ ] Native APK build + install (first attempt failed on a transient `dl.google.com` DNS
-      failure for `bundletool-1.18.3`; Aliyun mirror added; retry running).
+      failure for `bundletool-1.18.3`; jar downloaded from the Tencent mirror and placed in
+      a local Maven repo; offline Gradle retry running).
 - [ ] Run the sign/verify flow on the Redmi 15.
 - [ ] Record the result in ADR-0004.
 
