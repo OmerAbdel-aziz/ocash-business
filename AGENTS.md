@@ -29,6 +29,8 @@ DEFINE → PLAN → BUILD → VERIFY → REVIEW → SHIP
 
 ## Core Rules
 
+- `CONSTRAINTS.md` is the project quality bar. It must exist before the first build task;
+  read it and never weaken it to make a change pass.
 - No implementation until the current module's spec and task list are approved.
 - Money-moving code (ledger, approvals, execution) is high-stakes: prove
   idempotency and ledger invariants with tests. Never weaken a test or check to

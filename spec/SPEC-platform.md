@@ -1,7 +1,8 @@
 # Spec: Platform — V1
 
-Status: Draft — awaiting approval
+Status: Approved — 2026-12-09 (iOS signing path is the Week 0 gate)
 Source: `Business Banking App — PRD v1 (POC).md`, `spec/capability-map.md`
+Repository: https://github.com/OmerAbdel-aziz/ocash-business
 
 ## Objective
 
@@ -84,18 +85,23 @@ org.quicktheories:quicktheories
 
 ### Pinned environment requirements
 
-- **Windows:** Node 24.11.1 (present), JDK 21 via `JAVA_HOME` (present), Docker (present).
-- **WSL:** Node 20.20.2 (too old for Expo 58) → upgrade to Node 24 LTS; JDK 17 (present) →
-  install JDK 21; Docker (present).
+- **Windows (primary and only workspace):** Node 24.11.1 (present), JDK 21 via
+  `JAVA_HOME` (present), Docker (present). The repository lives at
+  `D:\RN\ocash-business`; WSL sees the same files at `/mnt/d/RN/ocash-business`.
+- **WSL (optional):** not a second workspace and not a second copy. It is not part of the
+  acceptance criteria; Linux parity is verified by GitHub Actions. No Node/JDK upgrade is
+  required for the POC.
 - **Android:** `adb`/`ANDROID_HOME` are missing → install Android Studio + SDK in Week 0.
-- **iOS:** EAS Build (cloud) is the path; a local Mac is not required. Apple Developer
-  access must be confirmed in Week 0.
+  A physical Android device is used; Play Console is not required for a sideloaded build.
+- **iOS:** no paid developer accounts. A physical-device install requires code signing:
+  a free Apple ID + Xcode Personal Team (requires a Mac) or a verified EAS Build path with
+  a free Apple ID. Week 0 must prove or reject this path; the fallback is recorded in ADR-0004.
 - **Expo:** development builds, OTA updates disabled (`updates.enabled=false` in app config).
 
 ## Commands
 
 All commands run from the repository root unless stated. Windows PowerShell uses
-`mvnw.cmd`; WSL/macOS/Linux use `./mvnw`.
+`mvnw.cmd`; macOS/Linux (and CI) use `./mvnw`.
 
 ### Local stack
 
@@ -156,6 +162,7 @@ the scan. `sonar.qualitygate.wait=true` makes the job fail when the gate fails.
 ```
 .
 ├── AGENTS.md
+├── CONSTRAINTS.md        # quality bar; authored before the first build task
 ├── README.md
 ├── spec/
 │   ├── capability-map.md
@@ -317,6 +324,7 @@ end-to-end set on the demo flow.
 
 ### Always
 
+- Read `CONSTRAINTS.md` before writing code and do not weaken it to make a change pass.
 - Run `./mvnw -B verify` and `npm run lint && npm run typecheck && npm test` before a commit.
 - Apply schema changes through Flyway; run `ddl-auto=validate`.
 - Add/update the spec and an ADR when a decision or public behavior changes.
@@ -348,7 +356,7 @@ end-to-end set on the demo flow.
 ## Success Criteria
 
 - [ ] **SC-P1 Clean clone:** `docker compose up -d`, `./mvnw -B verify`, and the API starts
-      successfully from a fresh clone on Windows and WSL.
+      successfully from a fresh clone on Windows. GitHub Actions verifies Linux parity.
 - [ ] **SC-P2 API smoke:** `GET /api/v1/ping` returns `200` with a correlation ID; an
       unknown route returns `application/problem+json` with `code`, `messageKey`, and
       `correlationId`; the response echoes an incoming `X-Correlation-ID`.
@@ -358,24 +366,28 @@ end-to-end set on the demo flow.
       DELETE at the database level; an integration test proves both.
 - [ ] **SC-P5 Migrations:** Flyway applies `V1` to an empty Postgres 18.7; JPA validates
       the schema; the Testcontainers integration suite passes.
-- [ ] **SC-P6 Mobile:** development builds run on a physical Android device and a physical
-      iPhone; the smoke screen renders in Arabic and English; switching language flips RTL;
-      no hard-coded UI strings in the smoke screen.
+- [ ] **SC-P6 Mobile:** development builds run on a physical Android device and, subject to
+      the Week 0 iOS signing decision, a physical iPhone; the smoke screen renders in Arabic
+      and English; switching language flips RTL; no hard-coded UI strings in the smoke screen.
 - [ ] **SC-P7 CI:** a PR runs backend, mobile, quality, and security jobs; the SonarQube
       quality gate blocks a deliberately failing change; the required checks are documented
       and enabled on `main`.
 - [ ] **SC-P8 Dependency scan:** no high/critical vulnerabilities; any exception is in a
       suppressions file with an owner and expiry.
 - [ ] **SC-P9 Week 0 signing spike:** on both physical devices, a biometric-gated P-256 key
-      signs a challenge and the Spring Boot endpoint verifies it. The result, library/native
-      choice, and fallback are recorded in an ADR.
-- [ ] **SC-P10 Tooling:** EAS Build, Apple Developer, and Play Console access are confirmed;
-      Android SDK/`adb` works on the dev machine; WSL has Node 24 and JDK 21.
+      signs a challenge and the Spring Boot endpoint verifies it. If iOS signing is blocked
+      by the no-account constraint, the fallback and its demo impact are recorded in ADR-0004
+      and approved before payroll starts.
+- [ ] **SC-P10 Tooling:** the iOS signing path is confirmed (free Apple ID + Xcode/EAS or an
+      approved fallback); Android SDK/`adb` works on Windows; a physical Android device and
+      a physical iPhone are available for the demo.
 - [ ] **SC-P11 Docs:** ADR-0001 (stack versions), ADR-0002 (Maven 3.10.2), ADR-0003
       (self-hosted SonarQube), ADR-0004 (signing spike), threat model v0, runbook v0, and a
       README quickstart are committed.
 - [ ] **SC-P12 Quality baseline:** backend coverage thresholds and mobile coverage threshold
       pass; `spotless:check`, ESLint, Prettier, and `tsc --noEmit` are clean.
+- [ ] **SC-P13 Constraints:** `CONSTRAINTS.md` is authored via `constraint-driven-development`,
+      reviewed, and referenced from `AGENTS.md` before the first build task.
 
 ## Risks and Mitigations
 
@@ -383,7 +395,8 @@ end-to-end set on the demo flow.
 |---|---|---|
 | SonarQube service container is slow/flaky in CI | High (blocks merges) | Wait loop with a 5-minute timeout, retry once; fallback to a persistent self-hosted SonarQube, recorded in ADR-0003 |
 | Expo dev build cannot expose Keystore/Secure Enclave signing | High (payroll critical path) | Week 0 spike; fallback is a thin custom Expo module; ADR-0004 records the outcome |
-| WSL/Android toolchain gaps | Medium | Week 0 readiness checklist; Windows can be the primary mobile toolchain |
+| No paid developer accounts; iOS physical-device signing unproven | High (demo requires both platforms) | Android APK sideload works without Play Console; Week 0 proves free Apple ID + Xcode/EAS, else record an approved fallback (simulator or account decision) |
+| Android SDK/`adb` is missing | Medium | Week 0 installs Android Studio + SDK; physical device via USB |
 | Spring Boot 4 novelty (Jackson 3, JUnit 6, renamed starters) | Medium | Source-driven implementation, pinned versions, compatibility checks before coding |
 | SonarQube Community Build DB version support | Medium | Pin Sonar DB to PostgreSQL 17; verify against SonarQube requirements during setup |
 | Scope creep in the platform | High | This spec is the boundary; business features belong to their module specs |
@@ -397,14 +410,27 @@ end-to-end set on the demo flow.
 - Full MASVS assessment and store submission — hardening phase.
 - OpenTelemetry export/collector; correlation IDs + Micrometer/Prometheus suffice for v1.
 
+## Resolved Decisions
+
+Recorded 2026-12-09:
+
+1. **Repository:** public GitHub repo created via CLI:
+   https://github.com/OmerAbdel-aziz/ocash-business.
+2. **Developer accounts:** none active. Physical devices are the target; the iOS signing
+   path is the Week 0 gate.
+3. **SonarQube:** ephemeral Docker container in CI; a persistent instance is the documented
+   fallback.
+4. **Coverage thresholds:** approved — backend 80% domain/application + 70% overall;
+   mobile 60%.
+5. **IDs:** `com.ocash.business`, display name “OCash Business”.
+6. **Workspace:** Windows is the only workspace. WSL mounts the same repository at
+   `/mnt/d/RN/ocash-business`; it is not a second copy and is not in the acceptance criteria.
+7. **Numerals:** Western digits (`latn`) with SDG; revisit when the bank confirms.
+8. **Quality bar:** extract to `CONSTRAINTS.md` via `constraint-driven-development` before
+   the first build task; `AGENTS.md` references it.
+
 ## Open Questions
 
-1. GitHub repository/org and whether branch protection can be enabled now (needed for SC-P7).
-2. Apple Developer and Play Console accounts: available before Week 0? Physical devices?
-3. CI SonarQube: ephemeral service container (proposed) or a persistent self-hosted instance?
-4. Confirm coverage thresholds: backend 80% domain/application + 70% overall, mobile 60%.
-5. Package/bundle IDs and display name: `com.ocash.business` / “OCash Business” proposed.
-6. WSL Node 24 + JDK 21 upgrade acceptable? Windows can host the mobile toolchain meanwhile.
-7. Arabic numerals: `latn` (Western digits) proposed until the bank confirms; currency SDG.
-8. Keep the quality bar in this spec, or extract it to `CONSTRAINTS.md` via
-   `constraint-driven-development` before the first build task?
+1. iOS physical-device signing: do you have a Mac + iPhone + free Apple ID for an Xcode
+   Personal Team build, or should Week 0 test the EAS free-account path? If neither works,
+   choose the fallback (simulator for the demo, or obtain an account) before payroll.

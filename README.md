@@ -8,6 +8,7 @@ dynamic QR, and a cash-flow view with a deterministic payroll projection.
 - Source PRD: `Business Banking App — PRD v1 (POC).md`
 - Capability map: `spec/capability-map.md`
 - Platform spec: `spec/SPEC-platform.md`
+- Quality bar: `CONSTRAINTS.md`
 
 ## Stack
 

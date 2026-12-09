@@ -26,14 +26,17 @@ Source: `Business Banking App — PRD v1 (POC).md`
 
 | Decision | Choice |
 |---|---|
+| Repository | Public GitHub: https://github.com/OmerAbdel-aziz/ocash-business |
+| Workspace | Windows only; WSL mounts the same repo, not a second copy |
 | Backend build tool | Maven wrapper **3.10.2** |
 | Spec layout | Per-module specs under `spec/` |
-| SonarQube | **Self-hosted Community Build in Docker** |
+| SonarQube | **Self-hosted Community Build in Docker** (ephemeral in CI) |
 | Odoo | No live instance today; v1 uses a **seeded local Odoo 18** behind an adapter contract; the real API comes later |
 | Backend framework | **Spring Boot 4.2.0** on **Java 21** (Spring Framework 7.1) |
 | Mobile | **Expo SDK 58** / React Native 0.88 / React 19.3 |
 | Database | **PostgreSQL 18.7** (PG 19 released 2026-11-19; 18.7 chosen for maturity) |
 | Property-based tests | **QuickTheories 0.26** (plain JUnit 6-compatible library; jqwik 1.10.x still targets JUnit Platform 1.x) |
+| Quality bar | `CONSTRAINTS.md` via `constraint-driven-development` before the first build task |
 
 ## Spec index
 
