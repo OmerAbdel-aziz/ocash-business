@@ -9,8 +9,9 @@ Repository: https://github.com/OmerAbdel-aziz/ocash-business
 - **Task 1 — complete:** Redmi 15 authorized (`d8853c6e`), Android SDK/`adb` on PATH,
   ADR-0007 and the runbook updated.
 - **Task 2 — in progress:** `react-native-biometrics` rejected (RSA-2048 only); thin Expo
-  EC P-256 module chosen; minimal Spring Boot verifier scaffolded on `spike/device-signing`
-  (WIP); mobile module and device run next.
+  EC P-256 module chosen. The spike workspace is **outside the repo** at
+  `C:\Users\user\AppData\Local\Temp\opencode\ocash-device-signing-spike`; the nested
+  `spike/device-signing` branch was deleted. Mobile module and device run next.
 - **Task 3 — not started.**
 
 ## Overview
@@ -38,6 +39,9 @@ simulator/mockup material rather than a physical demo.
   emulator is the fallback; iOS is deferred (ADR-0006, ADR-0007). Keep the JS cross-platform,
   add an iOS compile check on a macOS CI runner with code signing disabled, and label iOS
   visuals as simulator/mockup material. No fake live iOS signing flow.
+- **Repository shape:** exactly one `backend/` (Spring Boot) and one `mobile/` (Expo).
+  Spike work lives outside the repo; only ADR-0004 and reusable modules land. No nested
+  `backend/` or `mobile/` under `spike/`.
 - **Hardware-backed signing:** the Redmi 15 has TEE and no StrongBox. The spike records
   `isInsideSecureHardware()` and `getSecurityLevel()`; TEE is the expected hardware backing.
 - **Hexagonal, package-by-feature backend.** Domain code has no framework or adapter
@@ -59,7 +63,7 @@ simulator/mockup material rather than a physical demo.
 ### Phase 0 — Week 0: prove the risky parts
 
 - [x] Task 1: Week 0 environment readiness (Android SDK, Redmi 15, iOS deferral)
-- [ ] Task 2: Signing spike on the Redmi 15 (biometric EC P-256 key, sign, server verify) — in progress
+- [ ] Task 2: Signing spike on the Redmi 15 (biometric EC P-256 key, sign, server verify) — in progress (temp workspace outside the repo)
 - [ ] Task 3: Local stack (Postgres 18.7 + SonarQube 26.12 + Sonar Postgres 17)
 
 ### Checkpoint 0

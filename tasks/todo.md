@@ -4,6 +4,9 @@ Source spec: `spec/SPEC-platform.md`
 Plan: `tasks/plan.md`
 Quality bar: `CONSTRAINTS.md`
 
+> Repository shape: one `backend/`, one `mobile/`. Spike work lives outside the repo;
+> only ADR-0004 and reusable modules land.
+
 ## Progress log
 
 - **2026-12-09 — Task 1 complete.** Android SDK verified, `adb` on PATH, `ANDROID_HOME`
@@ -12,7 +15,8 @@ Quality bar: `CONSTRAINTS.md`
 - **2026-12-09 — Task 2 in progress.** `react-native-biometrics` rejected (Android is
   RSA-2048 only). Decided on a thin Expo module with **EC P-256 + BiometricPrompt**.
   Device confirmed: fingerprint + face, secure lock screen, verified boot green, TEE,
-  no StrongBox. Waiting on biometric enrollment; backend/mobile scaffold is next.
+  no StrongBox. The verifier was moved to a temp workspace outside the repo; the nested
+  `spike/device-signing` branch was deleted. Build the verifier next, then the Expo module.
 
 ## Phase 0 — Week 0
 
@@ -44,17 +48,19 @@ scope in the runbook. The API 34 emulator is a fallback, not the primary target.
 
 ### Task 2: Device-signing spike — IN PROGRESS
 
-**Description:** In a throwaway branch, generate a biometric-gated EC P-256 key on the
-Redmi 15, sign a challenge, and verify it in a minimal Spring Boot endpoint. Use a thin
-Expo module (Android Keystore + BiometricPrompt); `react-native-biometrics` was rejected
-because its Android implementation is RSA-2048 only. Record `isInsideSecureHardware()` and
-`getSecurityLevel()`. Timebox: 3 days.
+**Description:** In a workspace outside the repo
+(`C:\Users\user\AppData\Local\Temp\opencode\ocash-device-signing-spike`), generate a
+biometric-gated EC P-256 key on the Redmi 15, sign a challenge, and verify it with a
+minimal Spring Boot verifier. Use a thin Expo module (Android Keystore + BiometricPrompt);
+`react-native-biometrics` was rejected because its Android implementation is RSA-2048 only.
+Only ADR-0004 and the reusable module land in the repo; no nested backend/mobile.
+Timebox: 3 days.
 
 **Progress:**
 - [x] Evaluated `react-native-biometrics`: RSA-2048 only, no EC, no `isInsideSecureHardware` → rejected.
 - [x] Confirmed the Redmi 15 has fingerprint + face, secure lock screen, verified boot green, TEE, no StrongBox.
-- [ ] Enroll a screen lock + fingerprint/face on the Redmi 15 (user action).
-- [ ] Create the throwaway branch and minimal Spring Boot verifier.
+- [x] Moved the backend verifier to the temp workspace; deleted the nested `spike/device-signing` branch.
+- [ ] Build/verify the verifier (`mvnw.cmd test`).
 - [ ] Create the Expo dev build + local `device-signing` module with EC P-256 + BiometricPrompt.
 - [ ] Run the sign/verify flow on the Redmi 15.
 - [ ] Record the result in ADR-0004.
@@ -74,9 +80,9 @@ because its Android implementation is RSA-2048 only. Record `isInsideSecureHardw
 - [ ] ADR review with the human.
 
 **Dependencies:** Task 1
-**Files likely touched:** `spike/device-signing/**` (throwaway), `docs/adr/0004-device-signing.md`, optional `mobile/modules/device-signing/**`
+**Files likely touched:** `docs/adr/0004-device-signing.md`; later `mobile/modules/device-signing/**`. Spike workspace: `%TEMP%\opencode\ocash-device-signing-spike` (outside the repo).
 **Estimated scope:** Medium (spike, timeboxed)
-**Status:** In progress — code not started
+**Status:** In progress — verifier in temp workspace, build next
 
 ---
 

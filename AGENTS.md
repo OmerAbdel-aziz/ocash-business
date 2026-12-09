@@ -54,6 +54,8 @@ DEFINE → PLAN → BUILD → VERIFY → REVIEW → SHIP
 
 ## Layout (planned, confirmed in the spec)
 
+- One `backend/` and one `mobile/`; no nested app trees.
+- Spike work lives outside the repo; only the ADR and reusable modules land.
 - `spec/` — capability map and module specs
 - `tasks/` — `plan.md` and `todo.md`
 - `mobile/` — Expo app

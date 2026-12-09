@@ -217,6 +217,9 @@ the scan. `sonar.qualitygate.wait=true` makes the job fail when the gate fails.
 └── sonar-project.properties
 ```
 
+The repository has exactly one `backend/` and one `mobile/`. Spike work lives outside the
+repo; only the ADR and reusable modules land.
+
 Package-by-feature, ports and adapters inside each feature:
 
 ```
