@@ -93,9 +93,12 @@ org.quicktheories:quicktheories
   required for the POC.
 - **Android:** `adb`/`ANDROID_HOME` are missing → install Android Studio + SDK in Week 0.
   A physical Android device is used; Play Console is not required for a sideloaded build.
-- **iOS:** no paid developer accounts. A physical-device install requires code signing:
-  a free Apple ID + Xcode Personal Team (requires a Mac) or a verified EAS Build path with
-  a free Apple ID. Week 0 must prove or reject this path; the fallback is recorded in ADR-0004.
+- **iOS:** no paid developer accounts. Per Expo's docs, a **local build on macOS with a free
+  Apple ID + Xcode Personal Team is the only way to install a development build on an iPhone
+  without a paid Apple Developer account**; EAS iPhone device builds require a paid account
+  (https://docs.expo.dev/develop/development-builds/introduction/). The team is on Windows,
+  so a physical iPhone needs either a borrowed Mac + free Apple ID or a paid account. Week 0
+  decides; the fallback is recorded in ADR-0004.
 - **Expo:** development builds, OTA updates disabled (`updates.enabled=false` in app config).
 
 ## Commands
@@ -395,7 +398,7 @@ end-to-end set on the demo flow.
 |---|---|---|
 | SonarQube service container is slow/flaky in CI | High (blocks merges) | Wait loop with a 5-minute timeout, retry once; fallback to a persistent self-hosted SonarQube, recorded in ADR-0003 |
 | Expo dev build cannot expose Keystore/Secure Enclave signing | High (payroll critical path) | Week 0 spike; fallback is a thin custom Expo module; ADR-0004 records the outcome |
-| No paid developer accounts; iOS physical-device signing unproven | High (demo requires both platforms) | Android APK sideload works without Play Console; Week 0 proves free Apple ID + Xcode/EAS, else record an approved fallback (simulator or account decision) |
+| No paid developer accounts; iOS physical-device signing unproven | High (demo requires both platforms) | Android APK sideload works without Play Console; the only free iPhone path is a local macOS build with a free Apple ID, otherwise a paid account or an approved fallback (Expo Go/Simulator for UI, Android-only signing demo) |
 | Android SDK/`adb` is missing | Medium | Week 0 installs Android Studio + SDK; physical device via USB |
 | Spring Boot 4 novelty (Jackson 3, JUnit 6, renamed starters) | Medium | Source-driven implementation, pinned versions, compatibility checks before coding |
 | SonarQube Community Build DB version support | Medium | Pin Sonar DB to PostgreSQL 17; verify against SonarQube requirements during setup |
@@ -431,6 +434,7 @@ Recorded 2026-12-09:
 
 ## Open Questions
 
-1. iOS physical-device signing: do you have a Mac + iPhone + free Apple ID for an Xcode
-   Personal Team build, or should Week 0 test the EAS free-account path? If neither works,
-   choose the fallback (simulator for the demo, or obtain an account) before payroll.
+1. iOS physical-device signing: do you have access to a Mac + iPhone + free Apple ID for an
+   Xcode Personal Team build? EAS iPhone device builds require a paid Apple Developer account,
+   so without a Mac the choices are a paid account or an approved fallback (Expo Go/Simulator
+   for UI only, or Android-only for the signing demo). Decide before payroll.

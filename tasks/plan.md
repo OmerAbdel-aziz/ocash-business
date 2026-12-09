@@ -104,7 +104,7 @@ sequenced after those are proven or an approved fallback exists.
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| No paid developer accounts; iOS physical signing unproven | High | Task 1 decides the path (free Apple ID + Xcode Personal Team or EAS); Task 2 proves it; fallback documented in ADR-0004 and approved before payroll |
+| No paid developer accounts; iOS physical signing unproven | High | Task 1 decides the path: Mac + free Apple ID + Xcode Personal Team (the only free iPhone route) or a paid account + EAS; Task 2 proves it; fallback documented in ADR-0004 |
 | SonarQube service container slow/flaky in CI | High | One quality job, 5-minute wait loop, retry once; persistent self-hosted fallback in ADR-0003 |
 | Expo dev build cannot expose Keystore/Secure Enclave signing | High | Task 2 spike; fallback is a thin custom Expo module; decision recorded |
 | Spring Boot 4 novelty (Jackson 3, JUnit 6, renamed starters) | Medium | Pinned versions, source-driven implementation, compatibility checks before each task |
@@ -115,9 +115,10 @@ sequenced after those are proven or an approved fallback exists.
 
 ## Open Questions
 
-1. **iOS signing:** Is there a Mac + iPhone + free Apple ID for an Xcode Personal Team
-   build, or should Task 1 test the EAS free-account path? If neither works, choose the
-   fallback (simulator for the demo, or obtain an account) before payroll.
+1. **iOS signing:** Is there access to a Mac + iPhone + free Apple ID for an Xcode Personal
+   Team build? EAS iPhone device builds require a paid Apple Developer account. Without a Mac,
+   choose a paid account or an approved fallback (Expo Go/Simulator for UI only, or
+   Android-only for the signing demo) before payroll.
 2. **Branch protection:** confirm the public repo's ruleset can require all four checks
    on the current GitHub plan. Task 18 verifies.
 3. **SonarQube anonymous analysis:** confirm the ephemeral Community Build accepts

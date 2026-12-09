@@ -17,8 +17,8 @@ decision and fallback. Windows is the only workspace.
 - [ ] `./mvnw -version` (or `mvnw.cmd -version`) reports Java 21; `node -v` is 24.x; Docker runs.
 - [ ] `adb devices` shows the physical Android device.
 - [ ] EAS CLI is installed and `eas whoami` (or the login state) is recorded.
-- [ ] The iOS path is decided: Mac + free Apple ID + Xcode Personal Team, EAS free-account
-      test, or an approved fallback.
+- [ ] The iOS path is decided: Mac + free Apple ID + Xcode Personal Team (the only free
+      physical-device route), paid Apple Developer + EAS, or an approved fallback.
 - [ ] `docs/runbook.md` has an environment section with the device and account state.
 
 **Verification:**
