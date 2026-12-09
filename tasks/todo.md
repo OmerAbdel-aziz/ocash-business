@@ -21,8 +21,9 @@ Quality bar: `CONSTRAINTS.md`
   The Expo app + local EC P-256 module are written; the native build is running on the
   Redmi 15. Verifier is on **8090** (8080 is MiniTool, 8081 is Metro). The first compile
   failed on a Windows long-path ninja error in `react-native-screens`; the project is now
-  built through the short junction `C:\ocash-spike` with clean `.cxx` caches. The offline
-  rebuild is configuring Expo modules; `device-signing (0.1.0)` is autolinked.
+  built through the short junction `C:\ocash-spike-mobile`. `C:` hit 0 bytes free, so the
+  Gradle cache moved to `D:\gradle-home` and the mobile project to `D:\ocash-spike-mobile`
+  (5.18 GB free on C:). The offline rebuild is starting from the moved cache.
 
 ## Phase 0 — Week 0
 
