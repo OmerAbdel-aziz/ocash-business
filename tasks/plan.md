@@ -4,14 +4,14 @@ Source spec: `spec/SPEC-platform.md`
 Quality bar: `CONSTRAINTS.md`
 Repository: https://github.com/OmerAbdel-aziz/ocash-business
 
-## Status (2026-12-09)
+## Status (2026-12-10)
 
 - **Task 1 — complete:** Redmi 15 authorized (`d8853c6e`), Android SDK/`adb` on PATH,
   ADR-0007 and the runbook updated.
-- **Task 2 — in progress:** `react-native-biometrics` rejected (RSA-2048 only); thin Expo
-  EC P-256 module chosen. The spike workspace is **outside the repo** at
-  `C:\Users\user\AppData\Local\Temp\opencode\ocash-device-signing-spike`; the nested
-  `spike/device-signing` branch was deleted. Mobile module and device run next.
+- **Task 2 — complete:** TEE-backed EC P-256 key on the Redmi 15; `isInsideSecureHardware=true`,
+  `securityLevel=TRUSTED_ENVIRONMENT`; server `verified=true`. ADR-0004 and
+  `docs/evidence/device-signing-spike.png` recorded. The Expo app build on Windows remains
+  blocked by RN new-arch codegen MAX_PATH (toolchain, not signing).
 - **Task 3 — not started.**
 
 ## Overview
@@ -63,13 +63,14 @@ simulator/mockup material rather than a physical demo.
 ### Phase 0 — Week 0: prove the risky parts
 
 - [x] Task 1: Week 0 environment readiness (Android SDK, Redmi 15, iOS deferral)
-- [ ] Task 2: Signing spike on the Redmi 15 (biometric EC P-256 key, sign, server verify) — in progress (temp workspace outside the repo)
+- [x] Task 2: Signing spike on the Redmi 15 — TEE EC P-256, biometric sign, server verified (ADR-0004)
 - [ ] Task 3: Local stack (Postgres 18.7 + SonarQube 26.12 + Sonar Postgres 17)
 
 ### Checkpoint 0
 
 - [x] The Redmi 15 is authorized; `adb devices` lists `d8853c6e`; ADR-0007 records the setup.
-- [ ] The signing spike verifies on the Redmi 15; `isInsideSecureHardware()` is recorded.
+- [x] The signing spike verifies on the Redmi 15; `isInsideSecureHardware=true`,
+      `securityLevel=TRUSTED_ENVIRONMENT`.
 - [ ] `docker compose up -d` gives a healthy stack; SonarQube reports UP.
 - [ ] Review with the human before backend/mobile implementation.
 
@@ -123,7 +124,8 @@ simulator/mockup material rather than a physical demo.
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Hardware-backed key storage must be proven on the Redmi 15 | High (FR-2 claim) | Record `isInsideSecureHardware()` and `getSecurityLevel()`; TEE expected, StrongBox absent; if false, label the demo honestly |
+| Hardware-backed key storage | **Resolved:** TEE key verified (`isInsideSecureHardware=true`, `TRUSTED_ENVIRONMENT`); no StrongBox | ADR-0004; do not claim StrongBox |
+| Expo Android new-arch codegen exceeds Windows MAX_PATH | High (full app build) | Native harness proved signing; build the Expo app on macOS/Linux CI or EAS Build, or fix/remove the `react-native-gesture-handler` codegen target. ADR-0004 |
 | iOS is deferred; the demo is Android-only | High (PRD asked for both platforms) | ADR-0006 records the deviation; cross-platform JS, a macOS CI compile check, and clearly labeled simulator/mockup visuals |
 | iOS compile check fails on the macOS runner | Medium | Keep the check advisory until the app stabilizes; fix native config; Android demo is unaffected |
 | SonarQube service container slow/flaky in CI | High | One quality job, 5-minute wait loop, retry once; persistent self-hosted fallback in ADR-0003 |
@@ -136,11 +138,9 @@ simulator/mockup material rather than a physical demo.
 
 ## Open Questions
 
-1. **Hardware-backed validation:** confirm the Redmi 15's TEE-backed key in Task 2. If
-   `isInsideSecureHardware()` is false, investigate or label the demo honestly.
-2. **Branch protection:** confirm the public repo's ruleset can require all four checks
+1. **Branch protection:** confirm the public repo's ruleset can require all four checks
    on the current GitHub plan. Task 18 verifies.
-3. **SonarQube anonymous analysis:** confirm the ephemeral Community Build accepts
+2. **SonarQube anonymous analysis:** confirm the ephemeral Community Build accepts
    anonymous scans and gate polling; otherwise Task 16 adds a token bootstrap step.
-4. **iOS compile check:** confirm the generated Expo iOS project builds on `macos-latest`
+3. **iOS compile check:** confirm the generated Expo iOS project builds on `macos-latest`
    with code signing disabled; if not, keep the check advisory and record the reason.

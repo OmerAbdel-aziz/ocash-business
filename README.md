@@ -3,7 +3,19 @@
 Business banking POC: payroll approval with device-bound signing, collections via
 dynamic QR, and a cash-flow view with a deterministic payroll projection.
 
-> Status: planning. No application code yet.
+> Status: platform foundation in progress. Week 0 device-signing spike passed on the Redmi 15.
+
+## Week 0 device-signing result
+
+- Redmi 15 (Android 16 / API 36, TEE, no StrongBox)
+- EC P-256 key in Android Keystore, per-use biometric requirement
+- `isInsideSecureHardware=true`, `securityLevel=TRUSTED_ENVIRONMENT`
+- Server response: `{"verified":true,...}`
+- Evidence: `docs/evidence/device-signing-spike.png`
+- Decision: [`docs/adr/0004-device-signing.md`](docs/adr/0004-device-signing.md)
+- Note: the Expo app build on Windows is blocked by RN new-arch codegen MAX_PATH; the
+  local `device-signing` module compiles, and the mechanism was proven with the native
+  harness described in ADR-0004.
 
 - Source PRD: `Business Banking App — PRD v1 (POC).md`
 - Capability map: `spec/capability-map.md`

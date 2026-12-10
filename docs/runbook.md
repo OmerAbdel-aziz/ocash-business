@@ -24,9 +24,29 @@ The user environment now sets:
 `cmdline-tools` 20.0 warns about SDK XML version 4. The installed packages work; update
 Android Studio or the command-line tools if package installation fails.
 
-## Android emulator setup
+## Device signing spike — passed (2026-12-10)
 
-The personal phone is not used because it carries real payment apps (ADR-0007). V1 runs on:
+- Device: Redmi 15 `25062RN2DY`, Android 16 / API 36, serial `d8853c6e`, verified boot green,
+  TEE, no StrongBox.
+- Key: EC P-256 in Android Keystore, per-use `AUTH_BIOMETRIC_STRONG`, invalidated by biometric
+  enrollment.
+- Result: `isInsideSecureHardware=true`, `securityLevel=TRUSTED_ENVIRONMENT`; server returned
+  `{"verified":true,...}`.
+- Evidence: `docs/evidence/device-signing-spike.png`; ADR-0004.
+- Native harness (outside the repo): `D:\ocash-spike-native`; APK at
+  `app\build\outputs\apk\debug\app-debug.apk`.
+- Verifier: Spring Boot on `:8090`; run `adb reverse tcp:8090 tcp:8090` before the app.
+- MIUI install: enable **Install via USB**, then
+  `adb install --no-streaming -r app-debug.apk`. `adb shell input` is blocked by MIUI
+  (`INJECT_EVENTS`), so the buttons must be tapped on the device.
+- Expo module: `modules/device-signing` compiles/autolinks. The full Expo Android build on
+  Windows is blocked by RN 0.88 new-arch codegen MAX_PATH in `react-native-gesture-handler`;
+  build the app on macOS/Linux CI or EAS Build, or fix that codegen target.
+
+## Android emulator (fallback)
+
+The primary device is the Redmi 15. The emulator is a fallback only, and its keystore is
+**software-backed**. Do not use it for the hardware-backed claim.
 
 - Image: `system-images;android-34;google_apis;x86_64` (`x86_64-34_r14.zip`)
 - AVD: `ocash-api34` (Pixel 7 profile)
@@ -52,9 +72,9 @@ echo no | avdmanager create avd -n ocash-api34 `
   -k "system-images;android-34;google_apis;x86_64" -d pixel_7 --force
 ```
 
-The emulator keystore is **software-backed**. `KeyInfo.isInsideSecureHardware()` is expected
-to be `false`. The signing flow can be proven, but the hardware-backed claim needs a clean
-physical or cloud device (ADR-0007). Do not claim hardware-backed storage in the demo.
+The emulator keystore is **software-backed**. `KeyInfo.isInsideSecureHardware()` is false
+on the emulator. Use the Redmi 15 for the hardware-backed claim; the emulator is only a
+fallback for UI/dev work.
 
 ## iOS
 

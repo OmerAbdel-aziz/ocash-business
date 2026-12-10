@@ -386,9 +386,10 @@ end-to-end set on the demo flow.
       and enabled on `main`.
 - [ ] **SC-P8 Dependency scan:** no high/critical vulnerabilities; any exception is in a
       suppressions file with an owner and expiry.
-- [ ] **SC-P9 Week 0 signing spike:** on the Redmi 15, a biometric-gated EC P-256 key signs
-      a challenge and the Spring Boot endpoint verifies it; `KeyInfo.isInsideSecureHardware()`
-      and `getSecurityLevel()` are recorded (TEE expected; no StrongBox on this device).
+- [x] **SC-P9 Week 0 signing spike:** on the Redmi 15, a biometric-gated EC P-256 key signed
+      a challenge and the Spring Boot endpoint verified it. `KeyInfo.isInsideSecureHardware()`
+      = `true`; `securityLevel` = `TRUSTED_ENVIRONMENT` (TEE; no StrongBox). Evidence:
+      `docs/evidence/device-signing-spike.png`, ADR-0004.
 - [ ] **SC-P10 Tooling:** Android SDK/`adb` works on Windows; the Redmi 15 is authorized
       (`d8853c6e`); the API 34 emulator is available as a fallback; the macOS CI job compiles
       the iOS project with code signing disabled.
@@ -407,7 +408,8 @@ end-to-end set on the demo flow.
 |---|---|---|
 | SonarQube service container is slow/flaky in CI | High (blocks merges) | Wait loop with a 5-minute timeout, retry once; fallback to a persistent self-hosted SonarQube, recorded in ADR-0003 |
 | Expo dev build cannot expose Keystore/Secure Enclave signing | High (payroll critical path) | Week 0 spike; fallback is a thin custom Expo module; ADR-0004 records the outcome |
-| Hardware-backed key storage must be proven on the Redmi 15 | High (FR-2 claim) | Record `isInsideSecureHardware()` and `getSecurityLevel()`; TEE is expected, StrongBox is absent; if false, investigate or label honestly |
+| Hardware-backed key storage | **Resolved:** TEE key verified (`isInsideSecureHardware=true`, `TRUSTED_ENVIRONMENT`); no StrongBox | ADR-0004; do not claim StrongBox |
+| Expo Android new-arch codegen exceeds Windows MAX_PATH | High (full app build) | Native harness proved signing; build the Expo app on macOS/Linux CI or EAS Build, or fix/remove the `react-native-gesture-handler` codegen target. ADR-0004 |
 | iOS is deferred; the demo is Android-only | High (PRD asked for both platforms) | ADR-0006 records the deviation; keep the code cross-platform, add a macOS CI compile check, and label iOS visuals as simulator/mockups, not a physical demo |
 | iOS compile check fails on the macOS runner | Medium | Keep the check advisory until the app stabilizes, fix native config, and keep the Android demo unaffected |
 | Emulator image download can be slow or reset | Medium | Direct curl download with retry/resume; sdkmanager retry; AVD script in the runbook |
@@ -444,10 +446,15 @@ Recorded 2026-12-09:
    the first build task; `AGENTS.md` references it.
 9. **iOS visuals:** a simulator build or static mockups, clearly labeled; no fake live iOS
    signing flow. The iOS project gets a compile check on a macOS CI runner.
-10. **Hardware-backed signing:** the Redmi 15 has TEE and no StrongBox. Task 2 records
-    `isInsideSecureHardware()` and `getSecurityLevel()`; TEE is the expected hardware backing.
+10. **Hardware-backed signing:** the Redmi 15 has TEE and no StrongBox. Task 2 verified
+    `isInsideSecureHardware=true` and `securityLevel=TRUSTED_ENVIRONMENT`; TEE is the accepted
+    hardware backing (ADR-0004).
+11. **Expo app build note:** the local `device-signing` module compiles/autolinks, but the
+    full Expo Android build on Windows is blocked by RN 0.88 new-arch codegen MAX_PATH in
+    `react-native-gesture-handler`. Build the app on macOS/Linux CI or EAS Build, or fix the
+    codegen target; the signing mechanism itself is proven natively (ADR-0004).
 
 ## Open Questions
 
-1. Confirm the Redmi 15's TEE-backed key in Task 2. If `isInsideSecureHardware()` is false,
-   investigate or label the demo honestly.
+None for the platform. Odoo seed shape and the QR payload format are resolved in their own
+module specs.
