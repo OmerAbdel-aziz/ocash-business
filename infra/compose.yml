@@ -1,0 +1,96 @@
+# Local development stack for OCash Business.
+# Spec: spec/SPEC-platform.md > Commands > Local stack
+#
+#   docker compose -f infra/compose.yml up -d
+#   docker compose -f infra/compose.yml ps
+#   docker compose -f infra/compose.yml down -v   # reset data
+#
+# All host ports bind to 127.0.0.1 only. Defaults are local-development values;
+# override them through the shell or `--env-file .env` (template: .env.example).
+# Never commit a real .env.
+
+name: ocash-business
+
+services:
+  # Application database (PostgreSQL 18.7).
+  db:
+    image: postgres:18.7
+    container_name: ocash-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ocash}
+      POSTGRES_USER: ${POSTGRES_USER:-ocash}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ocash_local_dev_only}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18 images declare the volume at /var/lib/postgresql and store
+      # the cluster in a major-version subdirectory (pg_upgrade-friendly).
+      - app-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # SonarQube's own database (PostgreSQL 17: supported range for SonarQube 26.12).
+  sonar-db:
+    image: postgres:17
+    container_name: ocash-sonar-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${SONAR_DB_NAME:-sonar}
+      POSTGRES_USER: ${SONAR_DB_USER:-sonar}
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:-sonar_local_dev_only}
+    ports:
+      - "127.0.0.1:${SONAR_DB_PORT:-5433}:5432"
+    volumes:
+      - sonar-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # SonarQube Community Build (code quality gate).
+  # On this network the image cannot be pulled (Docker Hub CDN is blocked), so local
+  # development runs the official distribution from D:\ocash-sonar instead. This service
+  # stays behind the "sonar" profile for machines/CI where the image is available:
+  #   docker compose -f infra/compose.yml --profile sonar up -d
+  sonarqube:
+    profiles: ["sonar"]
+    image: sonarqube:26.12.0.136340-community
+    container_name: ocash-sonarqube
+    restart: unless-stopped
+    depends_on:
+      sonar-db:
+        condition: service_healthy
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/${SONAR_DB_NAME:-sonar}
+      SONAR_JDBC_USERNAME: ${SONAR_DB_USER:-sonar}
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:-sonar_local_dev_only}
+    ports:
+      - "127.0.0.1:${SONAR_PORT:-9000}:9000"
+    volumes:
+      - sonar-data:/opt/sonarqube/data
+      - sonar-extensions:/opt/sonarqube/extensions
+      - sonar-logs:/opt/sonarqube/logs
+    ulimits:
+      nofile:
+        soft: 131072
+        hard: 131072
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/api/system/status | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+volumes:
+  app-db-data:
+  sonar-db-data:
+  sonar-data:
+  sonar-extensions:
+  sonar-logs:

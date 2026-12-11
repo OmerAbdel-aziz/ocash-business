@@ -4,7 +4,7 @@ Source spec: `spec/SPEC-platform.md`
 Quality bar: `CONSTRAINTS.md`
 Repository: https://github.com/OmerAbdel-aziz/ocash-business
 
-## Status (2026-12-10)
+## Status (2026-12-11)
 
 - **Task 1 — complete:** Redmi 15 authorized (`d8853c6e`), Android SDK/`adb` on PATH,
   ADR-0007 and the runbook updated.
@@ -12,7 +12,11 @@ Repository: https://github.com/OmerAbdel-aziz/ocash-business
   `securityLevel=TRUSTED_ENVIRONMENT`; server `verified=true`. ADR-0004 and
   `docs/evidence/device-signing-spike.png` recorded. The Expo app build on Windows remains
   blocked by RN new-arch codegen MAX_PATH (toolchain, not signing).
-- **Task 3 — not started.**
+- **Task 3 — complete:** Postgres 18.7 and Sonar Postgres 17 healthy on host ports
+  5434/5435; SonarQube 26.12 UP from the official distribution with bundled JRE 21
+  (Docker Hub's CDN blocks the image; ADR-0003). Docker Desktop data moved to D:.
+  Reset (`down -v`) verified.
+- **Checkpoint 0 — 3/4:** awaiting the human review before backend implementation.
 
 ## Overview
 
@@ -64,14 +68,14 @@ simulator/mockup material rather than a physical demo.
 
 - [x] Task 1: Week 0 environment readiness (Android SDK, Redmi 15, iOS deferral)
 - [x] Task 2: Signing spike on the Redmi 15 — TEE EC P-256, biometric sign, server verified (ADR-0004)
-- [ ] Task 3: Local stack (Postgres 18.7 + SonarQube 26.12 + Sonar Postgres 17)
+- [x] Task 3: Local stack — Postgres 18.7 + Sonar Postgres 17 on 5434/5435, SonarQube 26.12 UP (ADR-0003)
 
 ### Checkpoint 0
 
 - [x] The Redmi 15 is authorized; `adb devices` lists `d8853c6e`; ADR-0007 records the setup.
 - [x] The signing spike verifies on the Redmi 15; `isInsideSecureHardware=true`,
       `securityLevel=TRUSTED_ENVIRONMENT`.
-- [ ] `docker compose up -d` gives a healthy stack; SonarQube reports UP.
+- [x] `docker compose up -d` gives healthy databases; SonarQube reports UP (host process, ADR-0003).
 - [ ] Review with the human before backend/mobile implementation.
 
 ### Phase 1 — Backend vertical slice
@@ -129,9 +133,10 @@ simulator/mockup material rather than a physical demo.
 | iOS is deferred; the demo is Android-only | High (PRD asked for both platforms) | ADR-0006 records the deviation; cross-platform JS, a macOS CI compile check, and clearly labeled simulator/mockup visuals |
 | iOS compile check fails on the macOS runner | Medium | Keep the check advisory until the app stabilizes; fix native config; Android demo is unaffected |
 | SonarQube service container slow/flaky in CI | High | One quality job, 5-minute wait loop, retry once; persistent self-hosted fallback in ADR-0003 |
+| Docker Hub CDN blocks the SonarQube image locally | **Resolved:** official distribution runs on Windows with bundled JRE 21; compose container stays behind the `sonar` profile; CI pulls the official image | ADR-0003; runbook records start/stop/reset |
+| SonarQube DB version support | **Resolved:** 26.12 supports PostgreSQL 15–18; pinned to 17 | Task 3 verified |
 | Expo dev build cannot expose Keystore/Secure Enclave signing | High | Task 2 spike; fallback is a thin custom Expo module; decision recorded |
 | Spring Boot 4 novelty (Jackson 3, JUnit 6, renamed starters) | Medium | Pinned versions, source-driven implementation, compatibility checks before each task |
-| SonarQube DB version support | Medium | Sonar DB pinned to PostgreSQL 17; verify in Task 3 |
 | CI runtime grows past tolerance | Medium | Cache Maven/npm, one Sonar startup, artifact reuse, no E2E on every PR |
 | Scope creep in the platform | High | This plan follows `spec/SPEC-platform.md`; business behavior belongs to module specs |
 | Windows/WSL path confusion | Low | Windows is the only workspace; `.gitattributes` enforces LF; CI runs Linux |

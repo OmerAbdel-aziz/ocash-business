@@ -3,7 +3,21 @@
 Business banking POC: payroll approval with device-bound signing, collections via
 dynamic QR, and a cash-flow view with a deterministic payroll projection.
 
-> Status: platform foundation in progress. Week 0 device-signing spike passed on the Redmi 15.
+> Status: platform foundation in progress. Week 0 signing spike passed; local stack
+> (PostgreSQL 18.7 + SonarQube 26.12) is up.
+
+## Week 0 local stack
+
+```bash
+docker compose -f infra/compose.yml up -d     # app DB + Sonar DB (ports 5434/5435 here)
+docker compose -f infra/compose.yml ps
+```
+
+SonarQube runs locally from the official 26.12 distribution on Windows with its bundled
+JRE 21 (Docker Hub's CDN blocks the image from this country). The compose `sonarqube`
+service stays behind the `sonar` profile for CI and unrestricted networks. Details:
+[`docs/adr/0003-sonarqube-hosting.md`](docs/adr/0003-sonarqube-hosting.md) and
+[`docs/runbook.md`](docs/runbook.md).
 
 ## Week 0 device-signing result
 

@@ -114,11 +114,17 @@ All commands run from the repository root unless stated. Windows PowerShell uses
 ### Local stack
 
 ```bash
-docker compose -f infra/compose.yml up -d          # Postgres + SonarQube + Sonar DB
+docker compose -f infra/compose.yml up -d          # app Postgres + Sonar Postgres
 docker compose -f infra/compose.yml ps             # health status
 docker compose -f infra/compose.yml down           # stop, keep volumes
 docker compose -f infra/compose.yml down -v        # stop and reset data
+docker compose -f infra/compose.yml --profile sonar up -d   # + SonarQube container
 ```
+
+The SonarQube container is behind the `sonar` profile. On networks where Docker Hub's CDN
+is blocked, local SonarQube runs from the official distribution instead (ADR-0003); the
+runbook has the start/stop/reset commands. Host ports are overridable through `infra/.env`;
+this machine uses 5434/5435 because 5432/5433 are already occupied.
 
 SonarQube needs `vm.max_map_count=524288` and `fs.file-max=131072`. The runbook records
 the WSL/Linux setup (`sudo sysctl -w vm.max_map_count=524288`); CI sets it before starting
@@ -407,6 +413,7 @@ end-to-end set on the demo flow.
 | Risk | Impact | Mitigation |
 |---|---|---|
 | SonarQube service container is slow/flaky in CI | High (blocks merges) | Wait loop with a 5-minute timeout, retry once; fallback to a persistent self-hosted SonarQube, recorded in ADR-0003 |
+| Docker Hub CDN blocks the SonarQube image locally | Medium (local gate) | Run the official distribution on Windows with bundled JRE 21 (ADR-0003); CI uses the official container |
 | Expo dev build cannot expose Keystore/Secure Enclave signing | High (payroll critical path) | Week 0 spike; fallback is a thin custom Expo module; ADR-0004 records the outcome |
 | Hardware-backed key storage | **Resolved:** TEE key verified (`isInsideSecureHardware=true`, `TRUSTED_ENVIRONMENT`); no StrongBox | ADR-0004; do not claim StrongBox |
 | Expo Android new-arch codegen exceeds Windows MAX_PATH | High (full app build) | Native harness proved signing; build the Expo app on macOS/Linux CI or EAS Build, or fix/remove the `react-native-gesture-handler` codegen target. ADR-0004 |
@@ -453,6 +460,11 @@ Recorded 2026-12-09:
     full Expo Android build on Windows is blocked by RN 0.88 new-arch codegen MAX_PATH in
     `react-native-gesture-handler`. Build the app on macOS/Linux CI or EAS Build, or fix the
     codegen target; the signing mechanism itself is proven natively (ADR-0004).
+12. **SonarQube hosting:** Docker Hub's CDN blocks the image from this country, so local
+    development runs the official 26.12 distribution on Windows with its bundled JRE 21.
+    The compose service stays behind the `sonar` profile, and CI uses the official container
+    (ADR-0003). This machine maps the databases to host ports 5434/5435 because 5432/5433
+    are occupied; container ports stay 5432.
 
 ## Open Questions
 

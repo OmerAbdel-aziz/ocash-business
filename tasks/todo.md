@@ -34,6 +34,13 @@ Quality bar: `CONSTRAINTS.md`
   `docs/evidence/device-signing-spike.png`; decision in ADR-0004. The Expo app build on
   Windows remains blocked by RN new-arch codegen MAX_PATH (toolchain, not signing). Next:
   Task 3.
+- **2026-12-11 — Task 3 complete.** Docker Desktop moved to `D:\Docker\wsl` (C: recovered
+  from 3.7 GB to 13.4 GB free; the WSL VHDX ownership fix is in the runbook).
+  `postgres:18.7` and `postgres:17` run healthy on host ports **5434/5435** (5432/5433 are
+  taken by WSL and Strapi). SonarQube 26.12 is **UP** from the official distribution on
+  Windows with bundled JRE 21 because Docker Hub's CDN blocks the image from this country;
+  the compose service stays behind the `sonar` profile (ADR-0003). Reset tested end to end.
+  Next: Checkpoint 0 review, then Task 4.
 
 ## Phase 0 — Week 0
 
@@ -117,27 +124,53 @@ Only ADR-0004, the evidence screenshot, and the reusable module land in the repo
 
 ---
 
-### Task 3: Local stack
+### Task 3: Local stack — DONE (2026-12-11)
 
 **Description:** Add Docker Compose with app PostgreSQL 18.7, SonarQube 26.12 Community
 Build, and Sonar PostgreSQL 17. Add healthchecks, volumes, port isolation, `.env.example`,
 and runbook notes for `vm.max_map_count` and reset.
 
+**Result:**
+- `ocash-db` (postgres:18.7) and `ocash-sonar-db` (postgres:17) run healthy with named
+  volumes and `pg_isready` healthchecks. Host ports are **5434/5435** because 5432/5433 are
+  occupied by the WSL PostgreSQL and the Strapi project (`infra/.env`).
+- SonarQube 26.12.0.136340 runs **UP** locally from the official distribution on Windows
+  with its bundled JRE 21. Docker Hub's CDN blocks the image from this country; the
+  `sonarqube` compose service stays behind the `sonar` profile for CI/other machines.
+  ADR-0003 records the decision.
+- Reset verified: `down -v` removed both volumes; `up -d` recreated them; SonarQube
+  re-initialized its schema (193 tables) and returned `UP`.
+- Evidence: `docs/adr/0003-sonarqube-hosting.md`, `docs/runbook.md`.
+
+**Progress:**
+- [x] `infra/compose.yml`: `ocash-db` (postgres:18.7, 127.0.0.1:5434), `ocash-sonar-db`
+      (postgres:17, 127.0.0.1:5435), `ocash-sonarqube` behind the `sonar` profile
+      (127.0.0.1:9000); named volumes, healthchecks, `depends_on: service_healthy`.
+- [x] `.env.example` documents the local-only defaults; `infra/.env` carries the port
+      overrides; both are gitignored (only the example is committed).
+- [x] Runbook documents the stack, the SonarQube host process, reset, and
+      `vm.max_map_count`.
+- [x] `docker compose up -d` green; SonarQube `UP`; `select 1` on the app DB.
+- [x] `down -v` reset verified and the stack brought back healthy.
+
 **Acceptance criteria:**
-- [ ] `docker compose -f infra/compose.yml up -d` starts all services healthy.
-- [ ] `http://localhost:9000/api/system/status` returns `UP`.
-- [ ] The app database is reachable on 5432; the Sonar database is isolated on 5433.
-- [ ] `down -v` resets cleanly; the runbook documents sysctl and reset.
-- [ ] No real secrets; local defaults are in `.env.example`.
+- [x] `docker compose -f infra/compose.yml up -d` starts both databases healthy; SonarQube
+      is verified through the same endpoint (host process on this network — ADR-0003).
+- [x] `http://localhost:9000/api/system/status` returns `UP`.
+- [x] The app database is reachable on 5434 (5432 is taken by WSL); the Sonar database is
+      isolated on 5435. Container ports remain 5432.
+- [x] `down -v` resets cleanly; the runbook documents sysctl and reset.
+- [x] No real secrets; local defaults are in `.env.example`.
 
 **Verification:**
-- [ ] `docker compose ps` shows healthy.
-- [ ] `curl localhost:9000/api/system/status`.
-- [ ] `psql` or `docker exec` runs `select 1` against the app DB.
+- [x] `docker compose ps` shows both databases healthy.
+- [x] `curl localhost:9000/api/system/status` → `UP`.
+- [x] `docker exec ocash-db psql -U ocash -d ocash -c "select 1;"` → 1.
 
 **Dependencies:** None (can run in parallel with Tasks 1–2)
 **Files likely touched:** `infra/compose.yml`, `.env.example`, `docs/runbook.md`
 **Estimated scope:** Small
+**Status:** Complete
 
 ---
 
@@ -146,7 +179,7 @@ and runbook notes for `vm.max_map_count` and reset.
 - [x] Redmi 15 (Android 16 / SDK 36) authorized; `adb devices` lists `d8853c6e`.
 - [x] Signing spike verifies on the Redmi 15; `isInsideSecureHardware=true`,
       `securityLevel=TRUSTED_ENVIRONMENT`.
-- [ ] Local stack healthy; SonarQube UP (Task 3).
+- [x] Local stack healthy; SonarQube UP (Task 3; ports 5434/5435, ADR-0003).
 - [ ] Review with the human before backend implementation.
 
 ## Phase 1 — Backend vertical slice
